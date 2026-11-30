@@ -72,8 +72,7 @@ describe('Gestione dei miei viaggi', () => {
     expect(screen.getByText('Richieste in attesa: 1')).toBeInTheDocument();
   });
 
-  test('IMieiViaggi: chiede conferma prima di cancellare un viaggio', async () => {
-    const conferma = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  test('IMieiViaggi: DELETE parte solo dopo la conferma nel Dialog', async () => {
     richiesta.mockImplementation((percorso, opzioni = {}) => (
       opzioni.metodo === 'DELETE'
         ? Promise.resolve(null)
@@ -83,12 +82,39 @@ describe('Gestione dei miei viaggi', () => {
     await screen.findByText('Salerno → Campus');
     fireEvent.click(screen.getByRole('button', { name: 'Cancella' }));
 
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'Vuoi cancellare questo viaggio?',
+    );
+    expect(richiesta).not.toHaveBeenCalledWith(
+      '/api/viaggi/7',
+      { metodo: 'DELETE' },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(richiesta).not.toHaveBeenCalledWith(
+      '/api/viaggi/7',
+      { metodo: 'DELETE' },
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancella' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Conferma' }));
     await waitFor(() => expect(richiesta).toHaveBeenCalledWith(
       '/api/viaggi/7',
       { metodo: 'DELETE' },
     ));
-    expect(conferma).toHaveBeenCalledWith('Vuoi cancellare questo viaggio?');
     expect(screen.queryByText('Salerno → Campus')).not.toBeInTheDocument();
+  });
+
+  test('IMieiViaggi: nasconde Modifica e Cancella sui viaggi conclusi', async () => {
+    richiesta.mockResolvedValue({
+      attivi: [],
+      conclusi: [{ ...viaggio, stato: 'Concluso', richieste: [] }],
+    });
+    mostra('/miei-viaggi');
+
+    expect(await screen.findByText('Salerno → Campus')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Modifica' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancella' })).not.toBeInTheDocument();
   });
 
   test('ModificaViaggio: invia i dati aggiornati e torna all’elenco', async () => {

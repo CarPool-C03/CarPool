@@ -17,8 +17,8 @@ import { ErroreApi, ErroreValidazione, richiesta } from '../api/client.js';
 import CampoModulo from '../components/CampoModulo.jsx';
 
 const useStyles = makeStyles({
-  pagina: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-4, 1.5rem)' },
-  scheda: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-3, 1rem)', padding: 'clamp(1rem, 3vw, 1.5rem)', maxWidth: '720px' },
+  pagina: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-4)' },
+  scheda: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-3)', padding: 'clamp(1rem, 3vw, 1.5rem)', maxWidth: '720px' },
   modulo: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 'var(--spazio-3, 1rem)' },
   ora: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 'var(--spazio-3, 1rem)' },
   erroreOra: { gridColumn: '1 / -1' },

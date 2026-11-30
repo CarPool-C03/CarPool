@@ -19,7 +19,7 @@ describe('Autenticazione', () => {
     await eliminaAccount(account);
   });
 
-  test('Login: credenziali corrette, 200 e cookie di sessione httpOnly', async () => {
+  test('TC_AUTH_02.04 - Login: credenziali corrette, 200 e cookie di sessione httpOnly', async () => {
     const risposta = await request(creaApp())
       .post('/api/auth/login')
       .send({ email: account.email, password: PASSWORD });
@@ -34,7 +34,7 @@ describe('Autenticazione', () => {
     expect(risposta.headers['set-cookie'][0]).toMatch(/carpool_sessione=.*;.*HttpOnly/i);
   });
 
-  test('Login: password errata, 401 con messaggio generico', async () => {
+  test('TC_AUTH_02.01 - Login: e-mail inesistente o password errata, 401 con messaggio generico', async () => {
     const app = creaApp();
     const passwordErrata = await request(app)
       .post('/api/auth/login')
@@ -49,7 +49,7 @@ describe('Autenticazione', () => {
     expect(passwordErrata.body.errore.messaggio).toBe(emailInesistente.body.errore.messaggio);
   });
 
-  test('Login: account in attesa di verifica, accesso negato', async () => {
+  test('TC_AUTH_02.02 - Login: account in attesa di verifica, accesso negato', async () => {
     await PersistenzaService.query('UPDATE "Account" SET stato = $1 WHERE id = $2', [
       'InAttesaDiVerifica',
       account.id,
@@ -62,7 +62,21 @@ describe('Autenticazione', () => {
     expect(risposta.body.errore.codice).toBe('ACCOUNT_NON_ATTIVO');
   });
 
-  test('Login: Amministratore autenticato con il medesimo endpoint', async () => {
+  test('TC_AUTH_02.03 - Login: account Eliminato, accesso negato', async () => {
+    await PersistenzaService.query('UPDATE "Account" SET stato = $1 WHERE id = $2', [
+      'Eliminato',
+      account.id,
+    ]);
+    const risposta = await request(creaApp())
+      .post('/api/auth/login')
+      .send({ email: account.email, password: PASSWORD });
+
+    expect(risposta.status).toBe(403);
+    expect(risposta.body.errore.codice).toBe('ACCOUNT_NON_ATTIVO');
+    expect(risposta.headers['set-cookie']).toBeUndefined();
+  });
+
+  test('TC_AUTH_02.05 - Login: Amministratore autenticato con il medesimo endpoint', async () => {
     const amministratore = await creaAccount({ tipoAccount: 'Amministratore' });
     accountAggiuntivi.push(amministratore);
     const risposta = await request(creaApp())

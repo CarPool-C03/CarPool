@@ -2,11 +2,18 @@ import {
   Badge,
   Button,
   Card,
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
   MessageBar,
   MessageBarBody,
   Spinner,
   Text,
   Title1,
+  Title3,
   makeStyles,
 } from '@fluentui/react-components';
 import { useEffect, useState } from 'react';
@@ -15,19 +22,28 @@ import { ErroreApi, richiesta } from '../api/client.js';
 import { dataOraMostrata } from './ricercaUtilita.js';
 
 const useStyles = makeStyles({
-  pagina: { display: 'flex', flexDirection: 'column', gap: '20px' },
+  pagina: { display: 'flex', flexDirection: 'column', gap: '16px' },
+  sezione: { display: 'flex', flexDirection: 'column', gap: '8px' },
+  statoVuoto: { padding: '20px' },
   elenco: { display: 'flex', flexDirection: 'column', gap: '12px' },
   scheda: { display: 'flex', flexDirection: 'column', gap: '10px', padding: '20px' },
   azioni: { display: 'flex', flexWrap: 'wrap', gap: '10px' },
+  cancella: {
+    color: 'var(--colorPaletteRedForeground1)',
+    borderTopColor: 'var(--colorPaletteRedBorderActive)',
+    borderRightColor: 'var(--colorPaletteRedBorderActive)',
+    borderBottomColor: 'var(--colorPaletteRedBorderActive)',
+    borderLeftColor: 'var(--colorPaletteRedBorderActive)',
+  },
 });
 
 function SchedeViaggi({ titolo, viaggi, cancella, eliminazioneId }) {
   const styles = useStyles();
   const navigate = useNavigate();
   return (
-    <section className={styles.pagina} aria-label={titolo}>
-      <Title1 as="h2">{titolo}</Title1>
-      {viaggi.length === 0 ? <Text>Nessun viaggio</Text> : (
+    <section className={styles.sezione} aria-label={titolo}>
+      <Title3 as="h2">{titolo}</Title3>
+      {viaggi.length === 0 ? <Card className={styles.statoVuoto}><Text>Nessun viaggio</Text></Card> : (
         <div className={styles.elenco}>
           {viaggi.map((viaggio) => {
             const richiesteAccettate = viaggio.richieste.some(
@@ -47,22 +63,32 @@ function SchedeViaggi({ titolo, viaggi, cancella, eliminazioneId }) {
                 <Text>Richieste in attesa: {richiesteInAttesa}</Text>
                 {!attivo && <Badge>{viaggio.stato}</Badge>}
                 <div className={styles.azioni}>
-                  <Button onClick={() => navigate(`/miei-viaggi/${viaggio.id}/richieste`)}>
+                  <Button
+                    appearance="primary"
+                    onClick={() => navigate(`/miei-viaggi/${viaggio.id}/richieste`)}
+                  >
                     Richieste ricevute
                   </Button>
-                  <Button
-                    disabled={!attivo || richiesteAccettate}
-                    aria-label={richiesteAccettate ? 'Modifica disattivato con richieste accettate' : undefined}
-                    onClick={() => navigate(`/miei-viaggi/${viaggio.id}/modifica`)}
-                  >
-                    Modifica
-                  </Button>
-                  <Button
-                    disabled={!attivo || eliminazioneId !== null}
-                    onClick={() => cancella(viaggio)}
-                  >
-                    {eliminazioneId === viaggio.id ? 'Cancellazione…' : 'Cancella'}
-                  </Button>
+                  {attivo && (
+                    <>
+                      <Button
+                        appearance="secondary"
+                        disabled={richiesteAccettate}
+                        aria-label={richiesteAccettate ? 'Modifica disattivato con richieste accettate' : undefined}
+                        onClick={() => navigate(`/miei-viaggi/${viaggio.id}/modifica`)}
+                      >
+                        Modifica
+                      </Button>
+                      <Button
+                        appearance="outline"
+                        className={styles.cancella}
+                        disabled={eliminazioneId !== null}
+                        onClick={() => cancella(viaggio)}
+                      >
+                        Cancella
+                      </Button>
+                    </>
+                  )}
                 </div>
               </Card>
             );
@@ -78,6 +104,7 @@ export default function IMieiViaggi() {
   const [viaggi, setViaggi] = useState(null);
   const [errore, setErrore] = useState('');
   const [eliminazioneId, setEliminazioneId] = useState(null);
+  const [viaggioDaCancellare, setViaggioDaCancellare] = useState(null);
 
   useEffect(() => {
     let attivo = true;
@@ -97,8 +124,13 @@ export default function IMieiViaggi() {
     return () => { attivo = false; };
   }, []);
 
-  async function cancella(viaggio) {
-    if (!window.confirm('Vuoi cancellare questo viaggio?')) return;
+  function cancella(viaggio) {
+    setViaggioDaCancellare(viaggio);
+  }
+
+  async function confermaCancellazione() {
+    const viaggio = viaggioDaCancellare;
+    if (!viaggio) return;
     setErrore(null);
     setEliminazioneId(viaggio.id);
     try {
@@ -107,14 +139,20 @@ export default function IMieiViaggi() {
         ...correnti,
         attivi: correnti.attivi.filter((elemento) => elemento.id !== viaggio.id),
       }));
+      setViaggioDaCancellare(null);
     } catch (erroreCancellazione) {
       setErrore({
         messaggio: erroreCancellazione.message,
         api: erroreCancellazione instanceof ErroreApi,
       });
+      setViaggioDaCancellare(null);
     } finally {
       setEliminazioneId(null);
     }
+  }
+
+  function chiudiDialog() {
+    if (eliminazioneId === null) setViaggioDaCancellare(null);
   }
 
   return (
@@ -125,11 +163,38 @@ export default function IMieiViaggi() {
       ) : errore && <Text role="alert">{errore.messaggio}</Text>}
       {viaggi === null ? <Spinner label="Caricamento dei viaggi" /> : (
         <>
+          <Button appearance="primary" as={Link} to="/viaggi/nuovo">
+            Pubblica un viaggio
+          </Button>
           <SchedeViaggi titolo="Attivi" viaggi={viaggi.attivi} cancella={cancella} eliminazioneId={eliminazioneId} />
           <SchedeViaggi titolo="Conclusi" viaggi={viaggi.conclusi} cancella={cancella} eliminazioneId={eliminazioneId} />
-          <Link to="/viaggi/nuovo">Pubblica un viaggio</Link>
         </>
       )}
+      <Dialog
+        open={viaggioDaCancellare !== null}
+        onOpenChange={(_, dati) => {
+          if (!dati.open) chiudiDialog();
+        }}
+      >
+        <DialogSurface>
+          <DialogBody>
+            <DialogTitle>Conferma cancellazione</DialogTitle>
+            <DialogContent>Vuoi cancellare questo viaggio?</DialogContent>
+            <DialogActions>
+              <Button onClick={chiudiDialog} disabled={eliminazioneId !== null}>
+                Annulla
+              </Button>
+              <Button
+                appearance="primary"
+                onClick={confermaCancellazione}
+                disabled={eliminazioneId !== null}
+              >
+                {eliminazioneId !== null ? 'Cancellazione…' : 'Conferma'}
+              </Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
     </section>
   );
 }

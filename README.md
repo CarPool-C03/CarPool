@@ -7,7 +7,7 @@ Progetto del **Team C03** per i corsi di *Gestione dei Progetti Software* e *Ing
 ## Funzionalità principali
 
 - **Accesso riservato**: registrazione solo con l'e-mail di un'organizzazione partner, che ne determina l'appartenenza.
-- **Viaggi**: pubblicazione, ricerca e prenotazione di passaggi verso una sede o verso un evento.
+- **Viaggi**: pubblicazione, ricerca e prenotazione di passaggi verso una sede o verso un evento. Nel dettaglio, «Indietro» ripristina la pagina precedente nella cronologia di navigazione.
 - **Prenotazioni**: il conducente accetta o rifiuta le richieste; i posti disponibili si aggiornano.
 - **Notifiche via e-mail** sull'esito delle prenotazioni e **messaggi** tra conducente e passeggeri dentro la piattaforma.
 - **Valutazioni reciproche** al termine del viaggio.
@@ -94,6 +94,19 @@ Il frontend inoltra le chiamate `/api` al backend (proxy di Vite, porta in
 `npm run lint` e `npm test`. I test del backend usano il database di test
 (`TEST_DATABASE_URL`) e lo portano da soli all'ultima migrazione.
 Per fermare i database: `docker compose down`.
+
+### Beta HTTPS e deploy
+
+URL beta: `https://car-pool-xi.vercel.app` (frontend e API, tramite il proxy
+`/api/*` di `frontend/vercel.json`). Il backend è su
+`https://carpool-api-qwe9.onrender.com` (piano free, servizio definito in
+`render.yaml`) e non va chiamato direttamente dal browser.
+`VITE_BACKEND_URL` non si imposta. Negli hosting
+impostare le variabili del backend indicate in `backend/README.md`, collegare
+frontend e backend a `main` per il deploy automatico e usare il branch `production`
+del database Neon. Migrazioni e seed si eseguono a mano da locale, procedura
+nel README backend. La password dell'Amministratore non va nell'hosting e si
+comunica solo ai PM.
 
 Questa sezione è la base del Manuale di Installazione.
 

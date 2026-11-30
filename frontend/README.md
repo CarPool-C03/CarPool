@@ -21,6 +21,28 @@ frontend/src/
 
 In sviluppo le chiamate a `/api` vanno al backend tramite il proxy di Vite
 (`vite.config.js`, variabile `VITE_BACKEND_URL`, predefinito `http://localhost:3000`).
+Nella build di produzione `VITE_BACKEND_URL` è l'URL HTTPS dell'API e viene
+usato dal client REST e dal caricamento della sessione. In sviluppo, se la
+variabile non è impostata, le richieste restano relative e usano il proxy.
+
+## Deploy Vercel
+
+Il progetto Vercel usa questa cartella come Root Directory, con preset Vite:
+`npm ci`, `npm run build`, output `dist`, Node.js 22.x. In beta
+`VITE_BACKEND_URL` **non** si imposta (né in Production né in Preview): le
+chiamate restano relative e `vercel.json` le inoltra al backend Render. Va
+impostata solo se in futuro il frontend chiamerà l'API su un altro host (URL
+HTTPS senza slash finale; è pubblica e non deve contenere segreti).
+
+`vercel.json` ha due rewrite, applicate in ordine: la prima inoltra `/api/*` a
+`https://carpool-api-qwe9.onrender.com/api/*`; la seconda è il fallback SPA: i
+percorsi di React Router (`/login`, `/home`, `/verifica`, …) restituiscono
+`index.html`, mentre `/api/*`, `/assets/*` e `/CARPOOL.png` non vengono
+riscritti; un asset mancante resta 404 e non viene mascherato da `index.html`.
+
+Dopo il deploy verificare `/`, `/login`, `/home`, `/registrazione` e `/verifica`
+con accesso diretto, che gli asset JS/CSS rispondano 200 e che `/api/health`
+risponda 200 dal dominio Vercel (proxy attivo).
 
 ## Regole
 

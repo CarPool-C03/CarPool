@@ -1,12 +1,14 @@
 # UC_AUTH_03 Consultare il profilo e registrare il veicolo — category partition e casi di test
 
+<!-- Copia testuale del paragrafo 4.8 del TCS (C03-TCS-ver0.2.0). Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
+
 ## Elemento testato
 
 | Campo | Valore |
 |---|---|
 | Test item | GestioneProfiloControl: profilo(membroId) e registraVeicolo(membroId, dati) (SD_CP_07). |
 | Requisiti coperti | RF_AUTH_08, RF_AUTH_12 |
-| Responsabile | Da assegnare |
+| Responsabile | Gennaro Garone |
 
 ## Categorie e scelte
 

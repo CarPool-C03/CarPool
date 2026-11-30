@@ -1,49 +1,54 @@
 import {
-  Button,
   Card,
   MessageBar,
   MessageBarBody,
   Spinner,
-  Text,
   Title1,
-  Title2,
   makeStyles,
+  tokens,
 } from '@fluentui/react-components';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { ErroreApi, ErroreValidazione, richiesta } from '../api/client.js';
-import CampoModulo from '../components/CampoModulo.jsx';
-import EliminaAccountDialog from '../components/EliminaAccountDialog.jsx';
+import { richiesta } from '../api/client.js';
+import DatiPersonali from './DatiPersonali.jsx';
+import IlMioVeicolo from './IlMioVeicolo.jsx';
 
 const useStyles = makeStyles({
-  pagina: { display: 'flex', flexDirection: 'column', gap: '24px' },
+  pagina: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-4)' },
   contenuto: {
     display: 'grid',
     gridTemplateColumns: 'minmax(190px, 250px) minmax(0, 1fr)',
-    gap: '24px',
+    gap: 'var(--spazio-4)',
     '@media (max-width: 700px)': { gridTemplateColumns: '1fr' },
   },
-  navigazione: { display: 'flex', flexDirection: 'column', gap: '16px', padding: '20px' },
-  link: { color: '#117F60', textDecoration: 'none', fontWeight: 600 },
-  scheda: { display: 'flex', flexDirection: 'column', gap: '20px', padding: '24px' },
-  dati: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' },
-  dato: { display: 'flex', flexDirection: 'column', gap: '4px' },
-  modulo: { display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '520px' },
+  navigazione: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--spazio-3)', padding: '20px' },
+  voce: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    boxSizing: 'border-box',
+    inlineSize: 'fit-content',
+    maxInlineSize: '100%',
+    minBlockSize: '32px',
+    padding: '5px 12px',
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    borderRadius: tokens.borderRadiusMedium,
+    backgroundColor: tokens.colorNeutralBackground1,
+    color: tokens.colorNeutralForeground1,
+    fontFamily: tokens.fontFamilyBase,
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+    textDecorationLine: 'none',
+    overflowWrap: 'anywhere',
+    ':hover': { backgroundColor: tokens.colorNeutralBackground1Hover },
+  },
+  voceAttiva: {
+    backgroundColor: tokens.colorBrandBackground2,
+    border: `1px solid ${tokens.colorBrandStroke1}`,
+    fontWeight: tokens.fontWeightBold,
+  },
+  scheda: { display: 'flex', flexDirection: 'column', gap: '20px', padding: 'clamp(1rem, 3vw, 1.5rem)' },
 });
-function Dato({ styles, etichetta, valore }) {
-  return (
-    <div className={styles.dato}>
-      <Text weight="semibold">{etichetta}</Text>
-      <Text>{valore || '—'}</Text>
-    </div>
-  );
-}
-function messaggiPerCampo(errori) {
-  return errori.reduce((risultato, errore) => {
-    risultato[errore.campo] = errore.messaggio;
-    return risultato;
-  }, {});
-}
+
 export default function Profilo() {
   const styles = useStyles();
   const percorso = useLocation().pathname;
@@ -51,12 +56,7 @@ export default function Profilo() {
   const [profilo, setProfilo] = useState(null);
   const [caricamento, setCaricamento] = useState(true);
   const [erroreCaricamento, setErroreCaricamento] = useState('');
-  const [modello, setModello] = useState('');
-  const [colore, setColore] = useState('');
-  const [posti, setPosti] = useState('');
-  const [erroriCampo, setErroriCampo] = useState({});
-  const [erroreInvio, setErroreInvio] = useState('');
-  const [salvataggio, setSalvataggio] = useState(false);
+
   useEffect(() => {
     let attivo = true;
     richiesta('/api/profilo')
@@ -73,33 +73,11 @@ export default function Profilo() {
       attivo = false;
     };
   }, []);
-  async function salvaVeicolo(evento) {
-    evento.preventDefault();
-    setErroriCampo({});
-    setErroreInvio('');
-    setSalvataggio(true);
-    try {
-      const veicolo = await richiesta('/api/profilo/veicolo', {
-        metodo: 'POST',
-        corpo: {
-          modello,
-          colore,
-          numeroPostiPasseggeri: posti === '' ? null : Number(posti),
-        },
-      });
-      setProfilo((corrente) => ({ ...corrente, veicolo }));
-    } catch (errore) {
-      if (errore instanceof ErroreValidazione) {
-        setErroriCampo(messaggiPerCampo(errore.errori));
-      } else if (errore instanceof ErroreApi && errore.stato === 409) {
-        setErroreInvio(errore.message);
-      } else {
-        setErroreInvio(errore.message);
-      }
-    } finally {
-      setSalvataggio(false);
-    }
+
+  function aggiornaVeicolo(veicolo) {
+    setProfilo((corrente) => ({ ...corrente, veicolo }));
   }
+
   if (caricamento) return <Spinner label="Caricamento profilo" />;
   if (erroreCaricamento) {
     return (
@@ -120,75 +98,30 @@ export default function Profilo() {
     <section className={styles.pagina}>
       <Title1 as="h1">{paginaVeicolo ? 'Il mio veicolo' : 'Profilo e veicolo'}</Title1>
       <div className={styles.contenuto}>
-        <Card className={styles.navigazione}>
-          <Link className={styles.link} to="/profilo">Dati personali</Link>
-          <Link className={styles.link} to="/profilo/veicolo">Il mio veicolo</Link>
-          <Link className={styles.link} to="/prenotazioni">Le mie prenotazioni</Link>
+        <Card className={styles.navigazione} aria-label="Sezioni del profilo">
+          <Link
+            to="/profilo"
+            className={percorso === '/profilo' ? styles.voceAttiva : styles.voce}
+            aria-current={percorso === '/profilo' ? 'page' : undefined}
+          >
+            Dati personali
+          </Link>
+          <Link
+            to="/profilo/veicolo"
+            className={paginaVeicolo ? styles.voceAttiva : styles.voce}
+            aria-current={paginaVeicolo ? 'page' : undefined}
+          >
+            Il mio veicolo
+          </Link>
+          <Link to="/prenotazioni" className={styles.voce}>
+            Le mie prenotazioni
+          </Link>
         </Card>
         <Card className={styles.scheda}>
           {paginaVeicolo ? (
-            <>
-              <Text>Il numero di posti passeggeri non include il conducente.</Text>
-              {profilo.veicolo ? (
-                <div className={styles.dati}>
-                  <Dato styles={styles} etichetta="Modello" valore={profilo.veicolo.modello} />
-                  <Dato styles={styles} etichetta="Colore" valore={profilo.veicolo.colore} />
-                  <Dato
-                    styles={styles}
-                    etichetta="Posti passeggeri"
-                    valore={profilo.veicolo.numeroPostiPasseggeri}
-                  />
-                </div>
-              ) : (
-                <form className={styles.modulo} onSubmit={salvaVeicolo} noValidate>
-                  <CampoModulo
-                    etichetta="Modello"
-                    nome="modello"
-                    errore={erroriCampo.modello}
-                    maxLength={100}
-                    value={modello}
-                    onChange={(evento) => setModello(evento.target.value)}
-                  />
-                  <CampoModulo
-                    etichetta="Colore"
-                    nome="colore"
-                    errore={erroriCampo.colore}
-                    maxLength={50}
-                    value={colore}
-                    onChange={(evento) => setColore(evento.target.value)}
-                  />
-                  <CampoModulo
-                    etichetta="Posti passeggeri"
-                    nome="numeroPostiPasseggeri"
-                    errore={erroriCampo.numeroPostiPasseggeri}
-                    type="number"
-                    min={1}
-                    step={1}
-                    value={posti}
-                    onChange={(evento) => setPosti(evento.target.value)}
-                  />
-                  {erroreInvio && (
-                    <MessageBar intent="error" role="alert">
-                      <MessageBarBody>{erroreInvio}</MessageBarBody>
-                    </MessageBar>
-                  )}
-                  <Button appearance="primary" type="submit" disabled={salvataggio}>
-                    Salva veicolo
-                  </Button>
-                </form>
-              )}
-            </>
+            <IlMioVeicolo profilo={profilo} onVeicoloRegistrato={aggiornaVeicolo} />
           ) : (
-            <>
-              <Title2 as="h2">Dati personali</Title2>
-              <div className={styles.dati}>
-                <Dato styles={styles} etichetta="Nome" valore={profilo.nome} />
-                <Dato styles={styles} etichetta="Cognome" valore={profilo.cognome} />
-                <Dato styles={styles} etichetta="E-mail verificata" valore={profilo.email} />
-                <Dato styles={styles} etichetta="Organizzazione" valore={profilo.organizzazione?.denominazione} />
-              </div>
-              <EliminaAccountDialog />
-            </>
+            <DatiPersonali profilo={profilo} />
           )}
         </Card>
       </div>

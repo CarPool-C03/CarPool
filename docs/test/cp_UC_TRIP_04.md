@@ -1,5 +1,7 @@
 # UC_TRIP_04 Gestire i propri viaggi pubblicati — category partition e casi di test
 
+<!-- Copia testuale del paragrafo 4.11 del TCS (C03-TCS-ver0.2.0). Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
+
 ## Elemento testato
 
 | Campo | Valore |
@@ -17,7 +19,7 @@
 | Elenco | Presenza | nessun viaggio · viaggi attivi · viaggi conclusi · entrambi |
 | Elenco | Ordinamento | attivi per partenza crescente · conclusi per partenza decrescente |
 | Richieste ricevute | Stato | «InAttesa» · «Accettata» · «Rifiutata» · «Annullata» · «Completata» |
-| Viaggio (modifica/cancellazione) | Proprietà | Conducente proprietario · altro Membro [error] · inesistente [error] |
+| Viaggio (modifica/cancellazione) | Proprietà | Conducente proprietario · altro Membro [error] |
 | Viaggio (modifica/cancellazione) | Stato | «Attivo» · «Concluso» [error] · «Cancellato» [error] |
 | Viaggio (modifica) | Richieste «Accettata» | nessuna · almeno una [error] |
 | Dati di modifica | Validità | validi · almeno un campo mancante o non valido [error] |
@@ -26,6 +28,8 @@
 | Notifica cancellazione | Stato della richiesta | «InAttesa»/«Accettata» [notifica] · «Rifiutata»/«Annullata»/«Completata» [no notifica] |
 | Cancellazione | Esito transazione | commit · errore prima del commit [error] |
 | Notifica (modifica/cancellazione) | Invio | inoltrato · fallito (operazione confermata, errore registrato) |
+
+Con i vincoli si ottengono 17 test frame, uno per ciascuna combinazione significativa di operazione, stato e notifica.
 
 ## Test frame
 
@@ -37,18 +41,17 @@
 | TF04 | modifica; proprietario; «Attivo»; nessuna richiesta «Accettata»; dati validi; richiesta «InAttesa» | Dettagli aggiornati; notifica RF_TRIP_18 inoltrata al Passeggero dopo il salvataggio. |
 | TF05 | modifica; richiesta «Accettata» presente | Nessuna modifica; `VIAGGIO_CON_PRENOTAZIONI_ACCETTATE` (409). |
 | TF06 | modifica; viaggio «Concluso» o «Cancellato» | Nessuna modifica; `VIAGGIO_NON_ATTIVO` (409). |
-| TF07 | modifica; altro Membro proprietario assente | Nessuna modifica; `NON_AUTORIZZATO` (403). |
+| TF07 | modifica e cancellazione; altro Membro | Entrambe le operazioni rifiutate con `NON_AUTORIZZATO` (403); viaggio e richieste invariati. |
 | TF08 | modifica; dati mancanti o non validi | Nessuna modifica; errore 400 sul campo non valido. |
 | TF09 | cancellazione; proprietario; «Attivo»; richieste «InAttesa» e «Accettata» | Viaggio «Cancellato», richieste «Annullata» nella stessa transazione; notifica RF_TRIP_16 inoltrata dopo il commit, quando gli stati aggiornati sono visibili. |
 | TF10 | cancellazione; proprietario; «Attivo»; nessuna richiesta annullabile | Viaggio «Cancellato»; richieste con altri stati invariate. |
 | TF11 | cancellazione; viaggio «Concluso» o «Cancellato» | Nessuna modifica; `VIAGGIO_NON_ATTIVO` (409). |
-| TF12 | modifica e cancellazione; altro Membro | Entrambe le operazioni rifiutate con 403; nessuna modifica. |
-| TF13 | cancellazione; errore prima del commit | Rollback: viaggio e richieste conservano gli stati iniziali. |
-| TF14 | cancellazione; #17 presente in `main` / assente da `main` | Se #17 è presente, il viaggio cancellato non compare nella ricerca; altrimenti resta verificabile con stato «Cancellato». |
-| TF15 | frontend; viaggio con richiesta «Accettata» | «Modifica» disattivato. |
-| TF16 | modifica/cancellazione; invio e-mail fallito | Modifica o cancellazione resta confermata; il fallimento d'invio non annulla lo stato e viene registrato secondo l'ODD. |
-| TF17 | cancellazione; richieste in tutti gli stati | Notifica inviata solo ai Passeggeri con richiesta `InAttesa` o `Accettata`, una volta per richiesta annullata e dopo il commit. |
-| TF18 | cancellazione; provider rifiuta l'invio | Viaggio e richieste restano aggiornati; errore `INVIO_EMAIL_FALLITO` registrato, senza rollback. |
+| TF12 | cancellazione; errore prima del commit | Rollback: viaggio e richieste conservano gli stati iniziali. |
+| TF13 | cancellazione; ricerca successiva | Il viaggio cancellato non compare nei risultati della ricerca. |
+| TF14 | frontend; viaggio con richiesta «Accettata» | «Modifica» disattivato. |
+| TF15 | modifica/cancellazione; invio e-mail fallito | Modifica o cancellazione resta confermata; il fallimento d'invio non annulla lo stato e viene registrato secondo l'ODD. |
+| TF16 | cancellazione; richieste in tutti gli stati | Notifica inviata solo ai Passeggeri con richiesta `InAttesa` o `Accettata`, una volta per richiesta annullata e dopo il commit. |
+| TF17 | cancellazione; provider rifiuta l'invio | Viaggio e richieste restano aggiornati; errore `INVIO_EMAIL_FALLITO` registrato, senza rollback. |
 
 ## Specifica dei casi di test
 
@@ -66,16 +69,16 @@
 | TC_TRIP_04.10 | Viaggio «Attivo» proprio senza richieste «InAttesa» o «Accettata». Cancella il viaggio. | Viaggio «Cancellato»; eventuali richieste in altri stati restano invariate. |
 | TC_TRIP_04.11 | Viaggio proprio «Concluso» e, separatamente, «Cancellato». Tenta la cancellazione. | 409 `VIAGGIO_NON_ATTIVO`; stati invariati. |
 | TC_TRIP_04.12 | Un errore viene provocato durante la transazione di cancellazione. | La transazione esegue rollback; viaggio e richieste hanno gli stati iniziali. |
-| TC_TRIP_04.13 | Cancella un viaggio «Attivo» e verifica la ricerca. | Se #17 è in `main`, il viaggio non compare nei risultati; altrimenti il suo stato persistito è «Cancellato». |
+| TC_TRIP_04.13 | Cancella un viaggio «Attivo» e verifica la ricerca. | Il viaggio non compare nei risultati della ricerca. |
 | TC_TRIP_04.14 | La pagina mostra un viaggio con una richiesta «Accettata». | Il controllo «Modifica» è disattivato. |
 | TC_TRIP_04.15 | Invio RF_TRIP_18 o RF_TRIP_16 non riuscito dopo il salvataggio/commit. | Stato aggiornato invariato; il fallimento d'invio non annulla la modifica/cancellazione ed è registrato secondo l'ODD. |
 | TC_TRIP_04.16 | Un viaggio «Attivo» ha richieste «InAttesa», «Accettata», «Rifiutata», «Annullata» e «Completata» di Passeggeri distinti. Cancella il viaggio. | RF_TRIP_16 è inoltrata solo ai Passeggeri con richiesta «InAttesa» o «Accettata», dopo il commit. |
 | TC_TRIP_04.17 | Il provider rifiuta l'invio della notifica RF_TRIP_16 dopo il commit. | Viaggio «Cancellato» e richieste annullabili «Annullata» restano persistiti; l'errore `INVIO_EMAIL_FALLITO` è registrato. |
 
-I test della issue corrispondono a TC_TRIP_04.01, .05, .06, .07, .09, .13, .14, .16 e .17.
+Ogni caso di test ha un test automatico con il proprio identificativo nel nome (`backend/test/viaggi/`, `frontend/src/pages/IMieiViaggi.test.jsx`).
 
 ## Ambiente, procedure speciali e dipendenze
 
 - **Environmental needs**: ambiente comune (`docs/test/ambiente.md`); preparare Conducente, altro Membro, viaggi e richieste isolati per ciascun test.
 - **Special procedural requirements**: nel test TC_TRIP_04.12 predisporre un errore interno alla transazione; usare lo stub del Servizio E-mail per verificare destinatari ed esiti d'invio.
-- **Intercase dependencies**: nessuna; ogni test prepara il proprio stato. TC_TRIP_04.13 verifica la ricerca solo se #17 è presente in `main`.
+- **Intercase dependencies**: nessuna; ogni test prepara il proprio stato. 

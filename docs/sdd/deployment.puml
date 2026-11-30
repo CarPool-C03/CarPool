@@ -6,8 +6,9 @@ skinparam defaultFontName Inter
 left to right direction
 title CarPool · Deployment diagram (SDD 3.3.1)
 
-node "Hosting frontend" as HF <<node>> {
+node "Vercel\nHosting frontend statico\ncar-pool-xi.vercel.app" as HF <<node>> {
   artifact "Applicazione web\n(file statici)" as WEB
+  component "Proxy /api/*\n(rewrite Vercel)" as PX
 }
 
 node "Browser dell'utente" as BR <<device>> {
@@ -16,7 +17,7 @@ node "Browser dell'utente" as BR <<device>> {
   }
 }
 
-node "Hosting backend" as HB <<node>> {
+node "Render\nHosting backend\ncarpool-api-qwe9.onrender.com\npiano free" as HB <<node>> {
   node "Node.js\nAPI REST CarPool" as NODE <<executionEnvironment>> {
     component GestioneAccountProfiloSubsystem
     component GestioneOrganizzazioniSubsystem
@@ -29,14 +30,15 @@ node "Hosting backend" as HB <<node>> {
   }
 }
 
-node "Nodo database" as DBN <<node>> {
-  database "PostgreSQL\nDatabase CarPool" as DB
+node "Neon\nPostgreSQL branch prod" as DBN <<node>> {
+  database "Database CarPool\nTLS obbligatorio" as DB
 }
 
 node "Provider e-mail esterno" as MAIL <<external system>>
 
 HF --> BR : HTTPS\ndistribuzione file web
-UI --> NODE : HTTPS / REST\nrichieste applicative
+UI --> PX : HTTPS / REST /api/*\nstessa origine, cookie first-party
+PX --> NODE : HTTPS\nrewrite esterna
 PER --> DB : protocollo PostgreSQL / TLS
 NOT --> MAIL : HTTPS / API\ninvio e-mail
 
@@ -44,8 +46,24 @@ note bottom of NODE
   Un'attività pianificata avvia periodicamente la
   conclusione automatica dei viaggi
   (GestioneViaggiPrenotazioniSubsystem).
-  Servizio cloud gestito: riavvio automatico,
-  deploy da GitHub, backup del DB; ripristino < 15 min
-  (DG_8, DG_14, DG_15).
+  Una sola istanza su piano free: dopo ~15 min senza
+  richieste va in sleep; l'attività pianificata riprende
+  al risveglio e conclude i viaggi scaduti al primo tick (M10).
+  Migrazioni e seed manuali da locale.
+  Deploy automatico da main.
+end note
+
+note bottom of HF
+  Deploy automatico da main.
+  VITE_BACKEND_URL non è impostata: il frontend usa percorsi relativi.
+  vercel.json inoltra /api/* a carpool-api-qwe9.onrender.com, quindi
+  browser, cookie SameSite=Lax e CORS
+  (FRONTEND_URL = https://car-pool-xi.vercel.app) vedono una sola origine.
+  Le altre rotte tornano index.html (fallback SPA).
+end note
+
+note bottom of DB
+  DATABASE_URL usa sslmode=require.
+  DATABASE_SSL=true.
 end note
 @enduml
