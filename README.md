@@ -7,7 +7,7 @@ Progetto del **Team C03** per i corsi di *Gestione dei Progetti Software* e *Ing
 ## Funzionalità principali
 
 - **Accesso riservato**: registrazione solo con l'e-mail di un'organizzazione partner, che ne determina l'appartenenza.
-- **Viaggi**: pubblicazione, ricerca e prenotazione di passaggi verso una sede o verso un evento.
+- **Viaggi**: pubblicazione, ricerca e prenotazione di passaggi verso una sede o verso un evento. Nel dettaglio, «Indietro» ripristina la pagina precedente nella cronologia di navigazione.
 - **Prenotazioni**: il conducente accetta o rifiuta le richieste; i posti disponibili si aggiornano.
 - **Notifiche via e-mail** sull'esito delle prenotazioni e **messaggi** tra conducente e passeggeri dentro la piattaforma.
 - **Valutazioni reciproche** al termine del viaggio.

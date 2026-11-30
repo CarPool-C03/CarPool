@@ -80,16 +80,15 @@ describe('Dettaglio viaggio', () => {
 
     expect(await screen.findByRole('heading', { name: 'Dettaglio viaggio' }))
       .toBeInTheDocument();
+    expect(screen.getByRole('heading', {
+      name: 'Salerno, Piazza della Concordia → Campus di Fisciano',
+    })).toBeInTheDocument();
     expect(screen.getByText('3 dicembre · 08:00')).toBeInTheDocument();
-    expect(screen.getByText((_, elemento) =>
-      elemento?.tagName === 'SPAN'
-      && elemento.textContent.includes('Salerno, Piazza della Concordia')
-      && elemento.textContent.includes('Campus di Fisciano'),
-    )).toBeInTheDocument();
     expect(screen.getByText(/Luca Verdi/)).toBeInTheDocument();
-    expect(screen.getByText('Posti disponibili: 2')).toBeInTheDocument();
+    expect(screen.getByText('Posti disponibili')).toBeInTheDocument();
+    expect(screen.getByText('2', { exact: true })).toBeInTheDocument();
     expect(screen.getByText(/Contributo indicativo: 3,50/)).toBeInTheDocument();
-    expect(screen.getByText('Attivo')).toBeInTheDocument();
+    expect(screen.getByText('Attivo').closest('.fui-Badge')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Richiedi posto' })).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(richiesta).toHaveBeenCalledWith('/api/viaggi/42');
@@ -115,7 +114,8 @@ describe('Dettaglio viaggio', () => {
       conducente: { ...viaggioBase.conducente, id: utente.membro.id },
     });
 
-    expect(await screen.findByText('Posti disponibili: 2')).toBeInTheDocument();
+    expect(await screen.findByText('Posti disponibili')).toBeInTheDocument();
+    expect(screen.getByText('2', { exact: true })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Richiedi posto' }))
       .not.toBeInTheDocument();
   });

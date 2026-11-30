@@ -1,13 +1,19 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { UtenteProvider } from '../auth/UtenteContext.jsx';
 
 vi.mock('../api/client.js', () => ({ richiesta: vi.fn() }));
 
 import { richiesta } from '../api/client.js';
 import DettaglioViaggio from './DettaglioViaggio.jsx';
+
+class ResizeObserverMock {
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+}
 
 function viaggio(id, puntoPartenza) {
   return {
@@ -37,10 +43,11 @@ function NavigazioneViaggi() {
 function mostraPagina() {
   return render(
     <FluentProvider theme={webLightTheme}>
-      <MemoryRouter initialEntries={['/viaggi/41']}>
+      <MemoryRouter initialEntries={['/ricerca', '/viaggi/41']}>
         <UtenteProvider utenteIniziale={{ ruolo: 'Membro', membro: { id: 4 } }}>
           <NavigazioneViaggi />
           <Routes>
+            <Route path="/ricerca" element={<h2>Risultati di ricerca</h2>} />
             <Route path="/viaggi/:id" element={<DettaglioViaggio />} />
           </Routes>
         </UtenteProvider>
@@ -49,7 +56,11 @@ function mostraPagina() {
   );
 }
 
-afterEach(() => vi.clearAllMocks());
+beforeEach(() => vi.stubGlobal('ResizeObserver', ResizeObserverMock));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
 
 describe('Dettaglio viaggio: regressioni al cambio ID', () => {
   test('Cambio ID: il caricamento fallito di B rimuove i dati e l’azione di A', async () => {
@@ -61,6 +72,7 @@ describe('Dettaglio viaggio: regressioni al cambio ID', () => {
       if (percorso === '/api/richieste/mie') return Promise.resolve({ richieste: [] });
       throw new Error(`Richiesta inattesa: ${percorso}`);
     });
+
     mostraPagina();
 
     expect(await screen.findByText(/Partenza A/)).toBeInTheDocument();
@@ -71,6 +83,21 @@ describe('Dettaglio viaggio: regressioni al cambio ID', () => {
     expect(screen.queryByText(/Partenza A/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Richiedi posto' }))
       .not.toBeInTheDocument();
+  });
+
+  test('Dettaglio: Indietro ripristina la pagina precedente nella cronologia', async () => {
+    richiesta.mockImplementation((percorso) => (
+      percorso === '/api/viaggi/41'
+        ? Promise.resolve(viaggio(41, 'Partenza A'))
+        : Promise.resolve({ richieste: [] })
+    ));
+    mostraPagina();
+    await screen.findByRole('heading', { name: 'Dettaglio viaggio' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Indietro' }));
+
+    expect(await screen.findByRole('heading', { name: 'Risultati di ricerca' }))
+      .toBeInTheDocument();
   });
 
   test('GET obsoleta: dopo B, una risposta successiva di A non sostituisce il dettaglio', async () => {

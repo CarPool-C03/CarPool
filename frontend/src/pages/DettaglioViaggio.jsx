@@ -1,7 +1,5 @@
 import {
-  Badge,
   Button,
-  Card,
   MessageBar,
   MessageBarBody,
   Spinner,
@@ -10,39 +8,19 @@ import {
   makeStyles,
 } from '@fluentui/react-components';
 import { useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useUtente } from '../auth/UtenteContext.jsx';
 import { richiesta } from '../api/client.js';
-import { contributoMostrato, dataOraMostrata } from './ricercaUtilita.js';
+import SchedaDettaglioViaggio from './SchedaDettaglioViaggio.jsx';
 
 const useStyles = makeStyles({
   pagina: { display: 'flex', flexDirection: 'column', gap: '24px' },
-  scheda: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '12px',
-    padding: '24px',
-    maxWidth: '720px',
-  },
 });
-
-const ETICHETTE_STATO = {
-  InAttesa: 'In attesa',
-  Accettata: 'Accettata',
-  Rifiutata: 'Rifiutata',
-  Annullata: 'Annullata',
-  Completata: 'Completata',
-};
-
-function coloreStato(stato) {
-  if (stato === 'InAttesa') return 'warning';
-  if (stato === 'Accettata' || stato === 'Completata') return 'success';
-  return 'subtle';
-}
 
 export default function DettaglioViaggio() {
   const styles = useStyles();
   const { id } = useParams();
+  const navigate = useNavigate();
   const { utente } = useUtente();
   const [dettaglio, setDettaglio] = useState(null);
   const [idInvio, setIdInvio] = useState(null);
@@ -156,42 +134,25 @@ export default function DettaglioViaggio() {
   return (
     <section className={styles.pagina}>
       <Title1 as="h1">Dettaglio viaggio</Title1>
+      <Button appearance="secondary" onClick={() => navigate(-1)}>
+        Indietro
+      </Button>
       {messaggioErrore && !erroreConflitto && (
-        <Text role="alert">{messaggioErrore}</Text>
+        <MessageBar intent="error" role="alert">
+          <MessageBarBody>{messaggioErrore}</MessageBarBody>
+        </MessageBar>
       )}
       {caricamento ? (
         <Spinner label="Caricamento viaggio" />
       ) : viaggio ? (
-        <Card className={styles.scheda}>
-          <Text weight="semibold">{dataOraMostrata(viaggio.dataOraPartenza)}</Text>
-          <Text>{viaggio.puntoPartenza} → {viaggio.sede?.nome}</Text>
-          <Text>
-            Conducente: {viaggio.conducente.nome} {viaggio.conducente.cognome}
-          </Text>
-          <Text>Posti disponibili: {viaggio.postiDisponibili}</Text>
-          <Text>{contributoMostrato(viaggio.contributoIndicativoEuro)}</Text>
-          <Text>
-            Stato:{' '}
-            <Badge appearance="filled" color={viaggio.stato === 'Attivo' ? 'success' : 'informative'}>
-              {viaggio.stato}
-            </Badge>
-          </Text>
-          {richiestaAttiva && (
-            <Badge appearance="filled" color={coloreStato(richiestaAttiva.stato)}>
-              {ETICHETTE_STATO[richiestaAttiva.stato] ?? richiestaAttiva.stato}
-            </Badge>
-          )}
-          {erroreConflitto && (
-            <MessageBar intent="error" role="alert">
-              <MessageBarBody>{messaggioErrore}</MessageBarBody>
-            </MessageBar>
-          )}
-          {mostraPulsante && (
-            <Button appearance="primary" disabled={invio} onClick={richiediPosto}>
-              {invio ? 'Invio…' : 'Richiedi posto'}
-            </Button>
-          )}
-        </Card>
+        <SchedaDettaglioViaggio
+          viaggio={viaggio}
+          richiestaAttiva={richiestaAttiva}
+          errore={erroreConflitto ? messaggioErrore : ''}
+          mostraPulsante={mostraPulsante}
+          invio={invio}
+          onRichiediPosto={richiediPosto}
+        />
       ) : !messaggioErrore ? (
         <Text>Viaggio non disponibile.</Text>
       ) : null}
