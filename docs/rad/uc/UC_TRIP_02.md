@@ -1,6 +1,6 @@
 # UC_TRIP_02 Cercare un viaggio
 
-<!-- Copia testuale del caso d'uso del RAD (C03-RAD-ver1.0.0, par. 3.4.2). Se cambia il RAD, si aggiorna questo file nella stessa PR. -->
+<!-- Copia testuale del caso d'uso del RAD (C03-RAD-ver1.2.0, par. 3.4.2). Se cambia il RAD, si aggiorna questo file nella stessa PR. -->
 
 | Campo | Valore |
 |---|---|

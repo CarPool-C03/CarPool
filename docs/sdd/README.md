@@ -1,6 +1,6 @@
 # SDD in formato testuale
 
-Trascrizione di `C03_SDD_V_0.1.0` (16/11/2026). Le conversioni vanno
+Trascrizione di `C03_SDD_V_0.2.0` (30/11/2026). Le conversioni vanno
 controllate dagli autori dell'SDD; se l'SDD cambia, si aggiornano qui e in
 `AGENTS.md` nella stessa PR.
 
@@ -16,7 +16,7 @@ controllate dagli autori dell'SDD; se l'SDD cambia, si aggiornano qui e in
 |---|---|---|---|
 | InterfacciaUtenteSubsystem (presentazione) | — | `frontend/src/` | tutti |
 | GestioneAccountProfiloSubsystem | AccountService | `backend/src/subsystems/account/` | UC_AUTH_01–08, UC_ADM_04 |
-| GestioneViaggiPrenotazioniSubsystem | ViaggioPrenotazioneService | `backend/src/subsystems/viaggiPrenotazioni/` | UC_TRIP_01–06, 08, 11–14 |
+| GestioneViaggiPrenotazioniSubsystem | ViaggioPrenotazioneService | `backend/src/subsystems/viaggiPrenotazioni/` | UC_TRIP_01–04, 06, 11–12 |
 | GestioneOrganizzazioniSubsystem | OrganizzazioneService | `backend/src/subsystems/organizzazioni/` | UC_ADM_01–03, RF_ORG_03 |
 | ReportisticaPSCLSubsystem | ReportService | `backend/src/subsystems/reportistica/` | UC_ORG_01–02 |
 | ValutazioniMessaggiSubsystem | ComunitaService | `backend/src/subsystems/valutazioniMessaggi/` | UC_AUTH_03, UC_TRIP_09, 10, 15 |
@@ -36,7 +36,7 @@ La struttura delle cartelle è quella dell'ODD (`docs/odd/`): sottosistemi in
 
 | Cartella (`subsystems/`) | Può usare |
 |---|---|
-| account | OrganizzazioneService, ComunitaService, NotificaService, PersistenzaService, LogService |
+| account | OrganizzazioneService, NotificaService, PersistenzaService, LogService |
 | viaggiPrenotazioni | AccountService, OrganizzazioneService, NotificaService, PersistenzaService, LogService |
 | organizzazioni | PersistenzaService, LogService |
 | reportistica | AccountService, OrganizzazioneService, PersistenzaService, LogService |
@@ -77,8 +77,10 @@ nel codice la chiamata passa dal Service di quel sottosistema.
 ## Profilo e veicolo (UC_AUTH_03)
 
 - `AccountService.profilo(membroId)` usa `PersistenzaService.recuperaProfilo(membroId)` per leggere
-  Membro, Account, Organizzazione e l'eventuale Veicolo; delega la media a
-  `ComunitaService.calcolaValutazioneMedia(membroId)`.
+  Membro, Account, Organizzazione e l'eventuale Veicolo. Non calcola la valutazione media: account
+  non dipende da valutazioniMessaggi, che dipende già da viaggiPrenotazioni e quindi da account
+  (si formerebbe un ciclo). La pagina del profilo chiede la media a
+  `ComunitaService.calcolaValutazioneMedia(membroId)` (SDD Sez. 3.2, SD_CP_07).
 - `ComunitaService.calcolaValutazioneMedia(membroId)` usa
   `PersistenzaService.calcolaValutazioneMedia(membroId)`. Restituisce una media arrotondata a due
   decimali oppure `null` se non ci sono valutazioni.

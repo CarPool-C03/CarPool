@@ -1,6 +1,6 @@
 # UC_TRIP_01 Pubblicare un viaggio
 
-<!-- Copia testuale del caso d'uso del RAD (C03-RAD-ver1.0.0, par. 3.4.2). Se cambia il RAD, si aggiorna questo file nella stessa PR. -->
+<!-- Copia testuale del caso d'uso del RAD (C03-RAD-ver1.2.0, par. 3.4.2). Se cambia il RAD, si aggiorna questo file nella stessa PR. -->
 
 | Campo | Valore |
 |---|---|
@@ -27,7 +27,7 @@
 | 1 | Conducente | Richiede la pubblicazione di un nuovo viaggio. |
 | 2 | Sistema | Verifica che al profilo del Conducente sia associato un veicolo; richiede data, orario di partenza, punto di partenza, sede di destinazione, numero di posti offerti e, facoltativamente, il contributo spese indicativo in euro |
 | 3 | Conducente | Inserisce i dati del viaggio e ne conferma la pubblicazione. |
-| 4 | Sistema | Verifica che i dati obbligatori siano completi, che data e orario siano successivi al momento corrente e che i posti offerti non superino i posti del veicolo registrato; registra il viaggio nello stato «Attivo», lo rende disponibile alla ricerca e conferma l’avvenuta pubblicazione |
+| 4 | Sistema | Verifica che i dati obbligatori siano completi, che la sede appartenga all’organizzazione del Conducente, che data e orario siano successivi al momento corrente, che i posti offerti siano almeno 1 e non superino i posti del veicolo registrato e che l’eventuale contributo non sia negativo; registra il viaggio nello stato «Attivo», lo rende disponibile alla ricerca e conferma l’avvenuta pubblicazione. |
 
 ## Flusso alternativo: Nessuno
 
@@ -36,7 +36,7 @@
 
 | Passo | Attore | Azione |
 |---|---|---|
-| 4.a1 | Sistema | Rileva dati obbligatori mancanti, una data o un orario già trascorsi oppure un numero di posti superiore a quello del veicolo, non registra il viaggio e segnala l’errore relativo a ciascun dato. |
+| 4.a1 | Sistema | Rileva dati obbligatori mancanti, una sede di un’altra organizzazione, una data o un orario già trascorsi, un numero di posti pari a zero o superiore a quello del veicolo oppure un contributo negativo; non registra il viaggio e segnala l’errore relativo a ciascun dato. |
 | 4.a2 | Sistema | Il caso d'uso riprende dal passo 3; se il Conducente abbandona, termina con exit condition on failure. |
 
 ## Flusso di errore: Veicolo non registrato
@@ -51,5 +51,5 @@
 | Campo | Valore |
 |---|---|
 | Scenari collegati | SC_CP_02 |
-| RF collegati | RF_TRIP_01, RF_TRIP_02 |
+| RF collegati | RF_TRIP_01a, RF_TRIP_01b, RF_TRIP_02 |
 | Special requirements | RNF_USA_3: pubblicazione completata da un utente al primo utilizzo in meno di 2 minuti. RNF_USA_2: segnalazione degli errori entro 1 secondo. |

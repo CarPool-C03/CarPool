@@ -22,20 +22,23 @@
 | parametro2 | ... | scelta C · scelta D [single] |
 | (ambiente) | ... | 0 · 1 · 2 [single] |
 
-Vincoli: `[error]`, `[single]`, `[property X]` / `[if X]`.
+Vincoli: `[error]`, `[single]`, `[property X]` / `[if X]` (solo questi). Ogni scelta `[error]` produce un proprio
+frame: un frame non unisce due scelte di errore. I valori limite non si marcano `[single]`. Sotto la tabella
+indicare quanti frame si ottengono (errore, singoli, combinazioni). Se una scelta non viene dal caso d'uso,
+indicare il documento da cui viene (es. `docs/api/...`).
 
 ## Test frame
 
 | Frame | Scelte | Esito atteso (dal caso d'uso) |
 |---|---|---|
-| TF01 | ... | NomeEccezione (passo 4.a1) |
-| TF02 | ... | Operazione registrata |
+| TF01 | ... | Errato: NomeEccezione (passo 4.a1) |
+| TF02 | ... | Corretto: operazione registrata |
 
 ## Specifica dei casi di test
 
 | Caso di test | Input e preparazione | Output atteso (oracolo) |
 |---|---|---|
-| TC_XXX_NN.01 | valori concreti | risultato atteso, stato dopo l'operazione |
+| TC_XXX_NN.01 | valori concreti, inclusi i valori limite | risultato atteso con codice e campo dell'errore, stato dopo l'operazione |
 | TC_XXX_NN.02 | ... | ... |
 
 Il nome di ogni test automatico contiene l'identificativo del caso di test

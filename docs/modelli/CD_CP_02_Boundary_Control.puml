@@ -178,5 +178,5 @@ GeneraReportControl ..> Sede : <<use>>
 GeneraReportControl ..> Viaggio : <<use>>
 GestioneProfiloControl ..> Membro : <<use>>
 GestioneProfiloControl ..> Veicolo : <<use>>
-GestioneProfiloControl ..> ComunitaService : <<use>>
+ProfiloBoundary ..> ComunitaService : <<use>>
 @enduml
