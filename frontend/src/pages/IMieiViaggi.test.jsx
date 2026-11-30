@@ -5,11 +5,16 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 vi.mock('../api/client.js', () => ({
   ErroreApi: class ErroreApi extends Error {},
-  ErroreValidazione: class ErroreValidazione extends Error {},
+  ErroreValidazione: class ErroreValidazione extends Error {
+    constructor(errori) {
+      super('Dati non validi');
+      this.errori = errori;
+    }
+  },
   richiesta: vi.fn(),
 }));
 
-import { richiesta } from '../api/client.js';
+import { ErroreValidazione, richiesta } from '../api/client.js';
 import IMieiViaggi from './IMieiViaggi.jsx';
 import ModificaViaggio from './ModificaViaggio.jsx';
 import RichiesteRicevute from './RichiesteRicevute.jsx';
@@ -108,6 +113,31 @@ describe('Gestione dei miei viaggi', () => {
       expect.objectContaining({ metodo: 'PUT' }),
     ));
     await waitFor(() => expect(screen.getByTestId('percorso')).toHaveTextContent(/^\/miei-viaggi$/));
+  });
+
+  test('TC_TRIP_04.08 - ModificaViaggio: errore API dataOraPartenza sotto i campi data/ora', async () => {
+    const modificabile = { ...viaggio, richieste: [viaggio.richieste[1]] };
+    const messaggio = 'La data e l’orario devono essere futuri';
+    richiesta.mockImplementation((percorso, opzioni = {}) => {
+      if (percorso === '/api/viaggi/miei') return Promise.resolve({ attivi: [modificabile], conclusi: [] });
+      if (percorso === '/api/viaggi/pubblicazione') {
+        return Promise.resolve({ postiMassimi: 4, sedi: [{ id: 3, nome: 'Campus' }] });
+      }
+      if (percorso === '/api/viaggi/7' && opzioni.metodo === 'PUT') {
+        return Promise.reject(new ErroreValidazione([
+          { campo: 'dataOraPartenza', messaggio },
+        ]));
+      }
+      throw new Error(`Richiesta inattesa: ${percorso}`);
+    });
+    mostra('/miei-viaggi/7/modifica');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Salva modifiche' }));
+
+    const errore = await screen.findByText(messaggio);
+    expect(errore).toBeInTheDocument();
+    expect(screen.getByLabelText('Orario di partenza').compareDocumentPosition(errore)
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   test('RichiesteRicevute: mostra i pulsanti di risposta per le richieste in attesa', async () => {
