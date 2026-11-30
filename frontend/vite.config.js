@@ -15,5 +15,13 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.js'],
     fileParallelism: false,
+    // Copertura (npm run test:coverage): soglie minime fissate nel Test Plan (C03-TP).
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,jsx}'],
+      exclude: ['src/**/*.test.{js,jsx}', 'src/main.jsx', 'src/setupTests.js'],
+      reporter: ['text-summary', 'html'],
+      thresholds: { lines: 80, statements: 80, branches: 70, functions: 75 },
+    },
   },
 });

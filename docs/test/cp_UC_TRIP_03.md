@@ -1,6 +1,6 @@
 # UC_TRIP_03 Gestire le richieste di prenotazione — category partition e casi di test
 
-<!-- Nuovo caso d'uso del Passeggero; i test automatici includono l'identificativo TC. -->
+<!-- Copia testuale del paragrafo 4.10 del TCS (C03-TCS-ver0.2.0). Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
 
 ## Elemento testato
 
@@ -58,7 +58,7 @@
 | TC_TRIP_03.11 | Un altro Passeggero tenta di annullare una richiesta. | Errore 403; richiesta invariata. |
 | TC_TRIP_03.12 | Il Passeggero tenta di annullare una richiesta «Rifiutata», «Annullata» o «Completata». | Errore `RICHIESTA_NON_ANNULLABILE`; richiesta invariata. |
 
-I test richiesti dall'issue corrispondono a TC_TRIP_03.01, .03, .04, .05, .06, .08, .09 e .10.
+Ogni caso di test ha un test automatico con il proprio identificativo nel nome (`backend/test/richieste/`, `backend/test/viaggi/`, `frontend/src/pages/`).
 
 ## Ambiente, procedure speciali e dipendenze
 

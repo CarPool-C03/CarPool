@@ -45,7 +45,7 @@ jobs:
               cd "$dir"
               if [ -f package-lock.json ]; then npm ci; else npm install; fi
               npm run lint
-              npm test
+              npm run test:coverage   # test + soglie di copertura del Test Plan
               npm run build --if-present   # il backend non ha build
               cd ..
               echo "::endgroup::"
@@ -54,6 +54,15 @@ jobs:
           if [ "$trovato" = 0 ]; then
             echo "::notice::Nessun package.json in backend/ o frontend/: niente da compilare."
           fi
+      - name: Report di copertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: copertura
+          path: |
+            backend/coverage/
+            frontend/coverage/
+          if-no-files-found: ignore
 
   guardia:
     if: github.event_name == 'pull_request'

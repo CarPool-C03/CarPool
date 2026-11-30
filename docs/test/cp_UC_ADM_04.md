@@ -1,7 +1,6 @@
 # UC_ADM_04 Assegnare il ruolo di Mobility Manager — category partition e casi di test
 
-<!-- BOZZA per C03-58 (#14), derivata da docs/rad/uc/UC_ADM_04.md. Da riportare nel TCS (C03-TCS)
-     su Google Drive: se cambia qui, si aggiorna anche il TCS, nella stessa PR. -->
+<!-- Copia testuale del paragrafo 4.13 del TCS (C03-TCS-ver0.2.0). Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
 
 ## Elemento testato
 

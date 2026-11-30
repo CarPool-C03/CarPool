@@ -38,7 +38,7 @@ describe('Sessione e ruoli', () => {
     expect(risposta.body.errore.codice).toBe('NON_AUTENTICATO');
   });
 
-  test('Sessione: dopo 30 minuti di inattività le API protette rispondono 401', async () => {
+  test('TC_AUTH_02.08 - Sessione: dopo 30 minuti di inattività le API protette rispondono 401', async () => {
     const login = await accedi();
     const inattivita = new Date(Date.now() - 31 * 60 * 1000);
     await PersistenzaService.query(
@@ -74,7 +74,7 @@ describe('Sessione e ruoli', () => {
     expect(new Date(sessione.ultimaAttivita).getTime()).toBeGreaterThan(precedente.getTime());
   });
 
-  test('Logout: dopo il logout le API protette rispondono 401', async () => {
+  test('TC_AUTH_02.06 - Logout: dopo il logout le API protette rispondono 401', async () => {
     const login = await accedi();
     const cookie = login.headers['set-cookie'][0].split(';')[0];
     const logout = await request(creaApp()).post('/api/auth/logout').set('Cookie', cookie);
