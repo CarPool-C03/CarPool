@@ -40,9 +40,20 @@ body { margin: 0; }
 .carpool main input { min-inline-size: 0; }
 .carpool main select { inline-size: 100%; }
 
+.carpool a,
+.carpool a:visited { color: var(--colorBrandForeground1); }
+
+.carpool a:hover { color: var(--colorBrandForeground2); }
+
 .carpool main .fui-Card {
   border-color: var(--colorNeutralStroke2);
   border-radius: var(--borderRadiusLarge);
+}
+
+.carpool .fui-Badge {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
 }
 
 .carpool :is(a, button, input, select, textarea):focus-visible,
