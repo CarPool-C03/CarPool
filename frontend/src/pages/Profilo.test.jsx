@@ -88,6 +88,9 @@ describe('Profilo', () => {
     expect(await screen.findByText('luca@example.test')).toBeInTheDocument();
     expect(screen.getByText('Università di prova')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Nome' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Account' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Richiedi cancellazione account' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Dati personali' })).toHaveAttribute('aria-current', 'page');
   });
 
   test('Profilo: veicolo registrato mostrato in sola lettura', async () => {
@@ -113,6 +116,7 @@ describe('Profilo', () => {
     expect(await screen.findByText('Fiat Panda')).toBeInTheDocument();
     expect(screen.getByText('Bianco')).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Il mio veicolo' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('button', { name: 'Salva veicolo' })).not.toBeInTheDocument();
   });
 
@@ -121,7 +125,7 @@ describe('Profilo', () => {
     vi.stubGlobal('fetch', fetch);
     mostraProfilo('/profilo');
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Elimina il mio account' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Richiedi cancellazione account' }));
     expect(await screen.findByRole('dialog')).toHaveTextContent('profilo saranno anonimizzati');
     expect(screen.getByRole('dialog')).toHaveTextContent('viaggi attivi saranno cancellati');
     fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
@@ -137,7 +141,7 @@ describe('Profilo', () => {
     vi.stubGlobal('fetch', fetch);
     mostraProfilo('/profilo');
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Elimina il mio account' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Richiedi cancellazione account' }));
     fireEvent.change(await screen.findByLabelText('Password'), {
       target: { value: 'Password-di-test-47!' },
     });

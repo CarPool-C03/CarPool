@@ -10,13 +10,19 @@ import {
   MessageBar,
   MessageBarBody,
   Text,
+  makeStyles,
 } from '@fluentui/react-components';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ErroreValidazione, richiesta } from '../api/client.js';
 import CampoModulo from './CampoModulo.jsx';
 
+const useStyles = makeStyles({
+  pulsante: { alignSelf: 'flex-start', maxInlineSize: '100%' },
+});
+
 export default function EliminaAccountDialog() {
+  const styles = useStyles();
   const navigate = useNavigate();
   const [aperto, setAperto] = useState(false);
   const [password, setPassword] = useState('');
@@ -62,7 +68,9 @@ export default function EliminaAccountDialog() {
       }}
     >
       <DialogTrigger disableButtonEnhancement>
-        <Button appearance="secondary">Elimina il mio account</Button>
+        <Button appearance="secondary" className={styles.pulsante}>
+          Richiedi cancellazione account
+        </Button>
       </DialogTrigger>
       <DialogSurface>
         <DialogBody>
