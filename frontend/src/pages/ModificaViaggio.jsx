@@ -17,12 +17,12 @@ import CampoModulo from '../components/CampoModulo.jsx';
 import { dataOraMostrata } from './ricercaUtilita.js';
 
 const useStyles = makeStyles({
-  pagina: { display: 'flex', flexDirection: 'column', gap: '20px' },
-  scheda: { display: 'flex', flexDirection: 'column', gap: '16px', padding: '24px', maxWidth: '720px' },
-  modulo: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px' },
-  ora: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px' },
+  pagina: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-4, 1.5rem)' },
+  scheda: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-3, 1rem)', padding: 'clamp(1rem, 3vw, 1.5rem)', maxWidth: '720px' },
+  modulo: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 'var(--spazio-3, 1rem)' },
+  ora: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 'var(--spazio-3, 1rem)' },
   erroreOra: { gridColumn: '1 / -1' },
-  azioni: { gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' },
+  azioni: { gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--spazio-2, 0.75rem)' },
 });
 
 function oraEuropeRoma(istante) {
