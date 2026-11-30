@@ -1,6 +1,6 @@
 # UC_AUTH_07 Eliminare un account — category partition e casi di test
 
-<!-- Specifica dei test del caso d'uso #23, derivata dalla issue e da UC_AUTH_07. La correzione di TC_AUTH_07.06 va riportata nel TCS su Google Drive, nella stessa PR. -->
+<!-- Copia testuale del paragrafo 4.9 del TCS (C03-TCS-ver0.2.0). Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
 
 ## Elemento testato
 

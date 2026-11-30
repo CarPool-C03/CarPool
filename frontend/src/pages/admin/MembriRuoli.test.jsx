@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 describe('Membri e ruoli', () => {
-  test('Ruolo MM: la richiesta parte solo dopo la conferma', async () => {
+  test('TC_ADM_04.06 - Ruolo MM: senza conferma non parte la richiesta', async () => {
     const membro = {
       id: 8,
       nome: 'Luca',
