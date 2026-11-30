@@ -1,11 +1,13 @@
 # Render Blueprint del backend CarPool.
-# Il servizio deve restare always-on e con una sola istanza: l'attività
-# pianificata in backend/src/pianificazione.js conclude i viaggi dopo 2 ore.
+# Piano free, una sola istanza: dopo ~15 min senza richieste il servizio va in
+# sleep. L'attività pianificata (backend/src/pianificazione.js) riprende al
+# risveglio e conclude i viaggi scaduti al primo tick (M10).
+# Migrazioni e seed si eseguono a mano da locale (backend/README.md).
 services:
   - type: web
     name: carpool-api
     runtime: node
-    plan: 0.5c-512mb
+    plan: free
     region: frankfurt
     repo: https://github.com/CarPool-C03/CarPool
     branch: main

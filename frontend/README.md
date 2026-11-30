@@ -28,17 +28,21 @@ variabile non è impostata, le richieste restano relative e usano il proxy.
 ## Deploy Vercel
 
 Il progetto Vercel usa questa cartella come Root Directory, con preset Vite:
-`npm ci`, `npm run build`, output `dist`, Node.js 22.x. La variabile
-`VITE_BACKEND_URL` va impostata prima della build (Production e Preview) con
-l'URL HTTPS dell'API, senza slash finale; è pubblica e non deve contenere segreti.
+`npm ci`, `npm run build`, output `dist`, Node.js 22.x. In beta
+`VITE_BACKEND_URL` **non** si imposta (né in Production né in Preview): le
+chiamate restano relative e `vercel.json` le inoltra al backend Render. Va
+impostata solo se in futuro il frontend chiamerà l'API su un altro host (URL
+HTTPS senza slash finale; è pubblica e non deve contenere segreti).
 
-`vercel.json` serve il fallback SPA: i percorsi di React Router (`/login`,
-`/home`, `/verifica`, …) restituiscono `index.html`, mentre `/api/*`, `/assets/*`
-e `/CARPOOL.png` non vengono riscritti; un asset mancante resta 404 e non viene
-mascherato da `index.html`.
+`vercel.json` ha due rewrite, applicate in ordine: la prima inoltra `/api/*` a
+`https://carpool-api-qwe9.onrender.com/api/*`; la seconda è il fallback SPA: i
+percorsi di React Router (`/login`, `/home`, `/verifica`, …) restituiscono
+`index.html`, mentre `/api/*`, `/assets/*` e `/CARPOOL.png` non vengono
+riscritti; un asset mancante resta 404 e non viene mascherato da `index.html`.
 
 Dopo il deploy verificare `/`, `/login`, `/home`, `/registrazione` e `/verifica`
-con accesso diretto, e che gli asset JS/CSS rispondano 200.
+con accesso diretto, che gli asset JS/CSS rispondano 200 e che `/api/health`
+risponda 200 dal dominio Vercel (proxy attivo).
 
 ## Regole
 
