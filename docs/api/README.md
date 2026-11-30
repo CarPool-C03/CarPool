@@ -30,9 +30,10 @@ endpoint o un campo non presente qui o nella issue va chiesto prima (`AGENTS.md`
 ## Autenticazione e ruoli
 
 - Sessione in un cookie `carpool_sessione` (httpOnly, sameSite=Lax, secure in produzione), impostato
-  da `POST /api/auth/login`. Il frontend usa `fetch` con `credentials: "include"`. In produzione,
-  frontend e API devono usare HTTPS e host sotto lo stesso dominio registrabile, così il browser
-  invia il cookie nelle richieste cross-origin mantenendo `SameSite=Lax`.
+  da `POST /api/auth/login`. Il frontend usa `fetch` con `credentials: "include"`. In produzione il
+  frontend chiama l'API con percorsi relativi sulla propria origine HTTPS; l'hosting del frontend
+  inoltra `/api/*` al backend (beta: proxy Vercel, `docs/sdd/deployment.puml`). Il cookie resta
+  first-party con `SameSite=Lax`.
 - Ruoli: `Membro`, `MobilityManager` (Membro con `ruoloMobilityManager = true`), `Amministratore`.
   Dove è scritto «Membro» sono ammessi anche i Mobility Manager.
 - Middleware (#13): `richiediAutenticazione` → 401 senza sessione valida; `richiediRuolo(...ruoli)` → 403.

@@ -1,0 +1,36 @@
+# Render Blueprint del backend CarPool.
+# Piano free, una sola istanza: dopo ~15 min senza richieste il servizio va in
+# sleep. L'attività pianificata (backend/src/pianificazione.js) riprende al
+# risveglio e conclude i viaggi scaduti al primo tick (M10).
+# Migrazioni e seed si eseguono a mano da locale (backend/README.md).
+services:
+  - type: web
+    name: carpool-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    repo: https://github.com/CarPool-C03/CarPool
+    branch: main
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    numInstances: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: FRONTEND_URL
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_MITTENTE
+        sync: false

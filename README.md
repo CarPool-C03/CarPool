@@ -97,14 +97,16 @@ Per fermare i database: `docker compose down`.
 
 ### Beta HTTPS e deploy
 
-URL beta: da inserire dopo la configurazione del dominio pubblico.
-Frontend e API devono usare host HTTPS sotto lo stesso dominio registrabile;
-il frontend configura `VITE_BACKEND_URL` con l'URL dell'API. Negli hosting
+URL beta: `https://car-pool-xi.vercel.app` (frontend e API, tramite il proxy
+`/api/*` di `frontend/vercel.json`). Il backend è su
+`https://carpool-api-qwe9.onrender.com` (piano free, servizio definito in
+`render.yaml`) e non va chiamato direttamente dal browser.
+`VITE_BACKEND_URL` non si imposta. Negli hosting
 impostare le variabili del backend indicate in `backend/README.md`, collegare
-frontend e backend a `main` per il deploy automatico e usare il branch `prod`
-del database Neon. Applicare le migrazioni e il seed di produzione una sola
-volta secondo la procedura del README backend. La password dell'Amministratore
-va impostata come segreto dell'hosting e comunicata solo ai PM.
+frontend e backend a `main` per il deploy automatico e usare il branch `production`
+del database Neon. Migrazioni e seed si eseguono a mano da locale, procedura
+nel README backend. La password dell'Amministratore non va nell'hosting e si
+comunica solo ai PM.
 
 Questa sezione è la base del Manuale di Installazione.
 
