@@ -1,6 +1,6 @@
 # UC_TRIP_09 Valutare un partecipante al viaggio — category partition e casi di test
 
-<!-- Paragrafo 4.5 del TCS (C03-TCS-ver0.3.0), allineato al RAD 1.1.0. Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
+<!-- Paragrafo 4.5 del TCS (C03-TCS-ver0.3.0), allineato al RAD 1.2.0. Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
 
 ## Elemento testato
 
@@ -15,12 +15,12 @@
 | Parametro o ambiente | Categoria | Scelte |
 |---|---|---|
 | Viaggio (ambiente) | Stato | «Concluso» · non concluso [error] |
-| Valutatore e valutato | Partecipazione | Conducente valuta un Passeggero con prenotazione «Completata» · Passeggero con prenotazione «Completata» valuta il Conducente · valutato con prenotazione non completata [error] · valutatore estraneo al viaggio [error] |
+| Valutatore e valutato | Partecipazione | Conducente valuta un Passeggero con prenotazione «Completata» · Passeggero con prenotazione «Completata» valuta il Conducente [property PassCond] · valutato con prenotazione non completata [error] · valutatore estraneo al viaggio [error] |
 | Valutazioni precedenti (ambiente) | Stesso valutatore, valutato e viaggio | nessuna · già presente [error] |
-| Punteggio | Valore | 1 · da 2 a 4 · 5 · mancante [error] · 0 [error] · 6 [error] |
-| Commento | Presenza e lunghezza | assente · da 1 a 500 caratteri [single] · oltre 500 caratteri [error] |
+| Punteggio | Valore | 1 · da 2 a 4 · 5 [if PassCond] · mancante [error] |
+| Commento | Presenza e lunghezza | assente · da 1 a 500 caratteri [single] |
 
-Con i vincoli si ottengono 15 test frame: 8 di errore, 1 singolo e 6 combinazioni (due versi della valutazione per tre classi di punteggio, senza commento). I punteggi 1 e 5 sono valori limite e non sono marcati [single]. Una prenotazione di un viaggio concluso è nello stato «Completata» (SCD_CP_02). Le scelte 0, 6 e «oltre 500 caratteri» corrispondono al flusso 4.a1 del caso d'uso.
+Con i vincoli si ottengono 11 test frame: 5 di errore, 1 singolo e 5 combinazioni (due versi della valutazione e tre classi di punteggio, senza commento; il punteggio 5 si prova nel verso Passeggero → Conducente). I punteggi 1 e 5 sono valori limite e non sono marcati [single]. Una prenotazione di un viaggio concluso è nello stato «Completata» (SCD_CP_02).
 
 ## Test frame
 
@@ -37,10 +37,6 @@ Con i vincoli si ottengono 15 test frame: 8 di errore, 1 singolo e 6 combinazion
 | TF09 | commento presente | Corretto: valutazione e commento registrati; media aggiornata. |
 | TF10 | Passeggero → Conducente, punteggio 2-4, senza commento | Corretto: valutazione registrata; media aggiornata. |
 | TF11 | Passeggero → Conducente, punteggio 1, senza commento | Corretto: valutazione registrata; media aggiornata. |
-| TF12 | Conducente → Passeggero, punteggio 5, senza commento | Corretto: valutazione registrata; media aggiornata. |
-| TF13 | punteggio 0 | Errato: valutazione non registrata; errore sul punteggio (4.a1). |
-| TF14 | punteggio 6 | Errato: valutazione non registrata; errore sul punteggio (4.a1). |
-| TF15 | commento oltre 500 caratteri | Errato: valutazione non registrata; errore sul commento (4.a1). |
 
 ## Specifica dei casi di test
 
@@ -57,10 +53,6 @@ Con i vincoli si ottengono 15 test frame: 8 di errore, 1 singolo e 6 combinazion
 | TC_TRIP_09.09 | Come TC_TRIP_09.08 con punteggio 3 e un commento di esattamente 500 caratteri. | 201; commento salvato per intero; media di Anna 3,00. |
 | TC_TRIP_09.10 | Come TC_TRIP_09.07 con punteggio 4. | 201; media di Luca 4,00. |
 | TC_TRIP_09.11 | Come TC_TRIP_09.07 con punteggio 1. | 201; media di Luca 3,00. |
-| TC_TRIP_09.12 | Come TC_TRIP_09.06 con punteggio 5. | 201; media di Anna 5,00. |
-| TC_TRIP_09.13 | V2 «Concluso». Input: Luca valuta Anna con 0. | 400 sul punteggio; nessuna valutazione registrata. |
-| TC_TRIP_09.14 | V2 «Concluso». Input: Luca valuta Anna con 6. | 400 sul punteggio; nessuna valutazione registrata. |
-| TC_TRIP_09.15 | V2 «Concluso». Input: Luca valuta Anna con 4 e un commento di 501 caratteri. | 400 sul commento; nessuna valutazione registrata. |
 
 ## Ambiente, procedure speciali e dipendenze
 

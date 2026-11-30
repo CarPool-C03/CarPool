@@ -1,6 +1,6 @@
 # Ambiente di test comune
 
-<!-- Copia testuale del paragrafo 2.3 del TCS (C03-TCS-ver0.2.0). Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
+<!-- Copia testuale del paragrafo 2.3 del TCS (C03-TCS-ver0.3.0). Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
 
 ## Ambiente richiesto
 
