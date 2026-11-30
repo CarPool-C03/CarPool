@@ -18,6 +18,9 @@ const useStyles = makeStyles({
   pagina: { display: 'flex', flexDirection: 'column', gap: '18px' },
   scheda: { display: 'flex', flexDirection: 'column', gap: '12px', padding: '20px' },
   elenco: { display: 'flex', flexDirection: 'column', gap: '10px' },
+  badge: { alignSelf: 'flex-start' },
+  azioni: { display: 'flex', flexWrap: 'wrap', gap: '8px' },
+  statoVuoto: { padding: '20px' },
 });
 
 const ETICHETTE_STATO = {
@@ -99,20 +102,25 @@ export default function RichiesteRicevute() {
         <>
           <Card className={styles.scheda}>
             <Text weight="semibold">{viaggio.puntoPartenza} → {viaggio.sede.nome}</Text>
-            <Badge>Posti residui: {viaggio.postiDisponibili}</Badge>
+            <Badge className={styles.badge}>Posti residui: {viaggio.postiDisponibili}</Badge>
             <Text>{dataOraMostrata(viaggio.dataOraPartenza)} · Conducente: {viaggio.conducente.nome} {viaggio.conducente.cognome}</Text>
+            <Text size={200}>La conferma è possibile solo per un viaggio attivo con posti residui.</Text>
           </Card>
-          <Text>La conferma è possibile solo per un viaggio attivo con posti residui.</Text>
           <div className={styles.elenco} aria-label="Elenco richieste">
             {viaggio.richieste.map((elemento) => (
               <Card className={styles.scheda} key={elemento.id}>
                 <Text>{elemento.passeggero.nome} {elemento.passeggero.cognome}</Text>
-                <Badge appearance="filled" color={coloreStato(elemento.stato)}>
+                <Badge className={styles.badge} appearance="filled" color={coloreStato(elemento.stato)}>
                   Stato: {ETICHETTE_STATO[elemento.stato] ?? elemento.stato}
                 </Badge>
                 {elemento.stato === 'InAttesa' && (
-                  <div className={styles.elenco}>
+                  <div
+                    className={styles.azioni}
+                    role="group"
+                    aria-label={`Azioni per ${elemento.passeggero.nome} ${elemento.passeggero.cognome}`}
+                  >
                     <Button
+                      appearance="primary"
                       onClick={() => rispondi(elemento, 'accetta')}
                       disabled={rispostaInCorso !== null || viaggio.stato !== 'Attivo'}
                     >
@@ -129,11 +137,15 @@ export default function RichiesteRicevute() {
                 )}
               </Card>
             ))}
-            {viaggio.richieste.length === 0 && <Text>Nessuna richiesta ricevuta</Text>}
+            {viaggio.richieste.length === 0 && (
+              <Card className={styles.statoVuoto}><Text>Nessuna richiesta ricevuta</Text></Card>
+            )}
           </div>
         </>
       )}
-      <Link to="/miei-viaggi">I miei viaggi</Link>
+      <Button appearance="secondary" as={Link} to="/miei-viaggi">
+        I miei viaggi
+      </Button>
     </section>
   );
 }

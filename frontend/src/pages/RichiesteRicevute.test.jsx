@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
@@ -86,9 +86,14 @@ describe('Richieste ricevute', () => {
     });
     mostra();
 
-    fireEvent.click((await screen.findAllByRole('button', { name: 'Accetta' }))[0]);
+    await screen.findAllByRole('button', { name: 'Accetta' });
+    const azioni = screen.getByRole('group', { name: 'Azioni per Marco Russo' });
+    expect(within(azioni).getByRole('button', { name: 'Accetta' })).toBeInTheDocument();
+    expect(within(azioni).getByRole('button', { name: 'Rifiuta' })).toBeInTheDocument();
+    fireEvent.click(within(azioni).getByRole('button', { name: 'Accetta' }));
     expect(await screen.findByText('Stato: Accettata')).toBeInTheDocument();
-    expect(screen.getByText('Posti residui: 1')).toBeInTheDocument();
+    expect(screen.getByText('Stato: Accettata').closest('.fui-Badge')).toBeInTheDocument();
+    expect(screen.getByText('Posti residui: 1').closest('.fui-Badge')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Rifiuta' }));
     expect(await screen.findByText('Stato: Rifiutata')).toBeInTheDocument();
@@ -103,5 +108,19 @@ describe('Richieste ricevute', () => {
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Rifiuta' })).not.toBeInTheDocument();
     });
+  });
+
+  test('RichiesteRicevute: mostra lo stato vuoto nel riquadro del viaggio', async () => {
+    richiesta.mockResolvedValue({
+      attivi: [{ ...viaggio, richieste: [] }],
+      conclusi: [],
+    });
+    mostra();
+
+    const statoVuoto = await screen.findByText('Nessuna richiesta ricevuta');
+    expect(statoVuoto.closest('.fui-Card')).toBeInTheDocument();
+    expect(screen.getByText(
+      'La conferma è possibile solo per un viaggio attivo con posti residui.',
+    ).closest('.fui-Card')).toBeInTheDocument();
   });
 });
