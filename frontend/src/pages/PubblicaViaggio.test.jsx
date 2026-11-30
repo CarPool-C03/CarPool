@@ -41,6 +41,7 @@ function mostraPagina() {
         <Routes>
           <Route path="/viaggi/nuovo" element={<PubblicaViaggio />} />
           <Route path="/viaggi/:id" element={<p>Dettaglio del viaggio</p>} />
+          <Route path="/miei-viaggi" element={<p>I miei viaggi</p>} />
         </Routes>
       </MemoryRouter>
     </FluentProvider>,
@@ -161,6 +162,25 @@ describe('Pubblica viaggio', () => {
       .toHaveAttribute('aria-invalid', 'true');
   });
 
+  test('Pubblicazione: errore API dataOraPartenza sotto Data e Orario', async () => {
+    const messaggio = 'La data e l’orario devono essere futuri';
+    configuraApi({ erroriValidazione: new ErroreValidazione([{ campo: 'dataOraPartenza', messaggio }]) });
+    mostraPagina();
+    await completaModulo();
+    fireEvent.click(screen.getByRole('button', { name: 'Pubblica un viaggio' }));
+
+    const errore = await screen.findByText(messaggio);
+    expect(screen.getByLabelText('Orario di partenza').compareDocumentPosition(errore)
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('Pubblicazione: pulsante I miei viaggi apre l’elenco', async () => {
+    configuraApi({});
+    mostraPagina();
+    fireEvent.click(await screen.findByRole('button', { name: 'I miei viaggi' }));
+
+    expect(screen.getByTestId('percorso')).toHaveTextContent('/miei-viaggi');
+  });
   test('Pubblicazione: successo porta al dettaglio del viaggio creato', async () => {
     configuraApi({ viaggio: { id: 42 } });
     mostraPagina();

@@ -11,15 +11,18 @@ import {
   makeStyles,
 } from '@fluentui/react-components';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { ErroreApi, ErroreValidazione, richiesta } from '../api/client.js';
 import CampoModulo from '../components/CampoModulo.jsx';
+import { dataOraMostrata } from './ricercaUtilita.js';
 
 const useStyles = makeStyles({
-  pagina: { display: 'flex', flexDirection: 'column', gap: '20px' },
-  scheda: { display: 'flex', flexDirection: 'column', gap: '16px', padding: '24px', maxWidth: '720px' },
-  modulo: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' },
-  azioni: { display: 'flex', alignItems: 'center', gap: '12px' },
+  pagina: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-4, 1.5rem)' },
+  scheda: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-3, 1rem)', padding: 'clamp(1rem, 3vw, 1.5rem)', maxWidth: '720px' },
+  modulo: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 'var(--spazio-3, 1rem)' },
+  ora: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 'var(--spazio-3, 1rem)' },
+  erroreOra: { gridColumn: '1 / -1' },
+  azioni: { gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--spazio-2, 0.75rem)' },
 });
 
 function oraEuropeRoma(istante) {
@@ -123,6 +126,8 @@ export default function ModificaViaggio() {
       ) : errore && <Text role="alert">{errore.messaggio}</Text>}
       {caricamento ? <Spinner label="Caricamento viaggio" /> : viaggio && (
         <Card className={styles.scheda}>
+          <Text weight="semibold">{viaggio.puntoPartenza} → {viaggio.sede.nome}</Text>
+          <Text>{dataOraMostrata(viaggio.dataOraPartenza)}</Text>
           <form className={styles.modulo} onSubmit={invia} noValidate>
             <CampoModulo etichetta="Partenza da" nome="puntoPartenza" required maxLength={200}
               errore={erroriCampo.puntoPartenza} value={dati.puntoPartenza}
@@ -134,14 +139,23 @@ export default function ModificaViaggio() {
                 {pubblicazione?.sedi.map((sede) => <option key={sede.id} value={sede.id}>{sede.nome}</option>)}
               </Select>
             </Field>
-            <CampoModulo etichetta="Data" nome="data" type="date" required value={dati.data}
-              errore={erroriCampo.dataOraPartenza} onChange={(evento) => cambia('data', evento.target.value)} />
-            <CampoModulo etichetta="Orario di partenza" nome="ora" type="time" required value={dati.ora}
-              onChange={(evento) => cambia('ora', evento.target.value)} />
+            <div className={styles.ora}>
+              <CampoModulo etichetta="Data" nome="data" type="date" required value={dati.data}
+                onChange={(evento) => cambia('data', evento.target.value)} />
+              <CampoModulo etichetta="Orario di partenza" nome="ora" type="time" required value={dati.ora}
+                onChange={(evento) => cambia('ora', evento.target.value)} />
+              {erroriCampo.dataOraPartenza && (
+                <Field
+                  className={styles.erroreOra}
+                  validationMessage={erroriCampo.dataOraPartenza}
+                  validationState="error"
+                />
+              )}
+            </div>
             <CampoModulo etichetta="Posti offerti" nome="postiOfferti" type="number" min={1}
               max={pubblicazione?.postiMassimi} step={1} value={dati.postiOfferti}
               errore={erroriCampo.postiOfferti} onChange={(evento) => cambia('postiOfferti', evento.target.value)} />
-            <CampoModulo etichetta="Contributo indicativo (€ / passeggero)" nome="contributo"
+            <CampoModulo etichetta="Contributo spese indicativo (€ / passeggero, Facoltativo)" nome="contributo"
               type="number" min={0} step={0.01} value={dati.contributoIndicativoEuro}
               errore={erroriCampo.contributoIndicativoEuro}
               onChange={(evento) => cambia('contributoIndicativoEuro', evento.target.value)} />
@@ -149,7 +163,9 @@ export default function ModificaViaggio() {
               <Button appearance="primary" type="submit" disabled={invio || viaggio.richieste.some((r) => r.stato === 'Accettata')}>
                 Salva modifiche
               </Button>
-              <Link to="/miei-viaggi">Annulla</Link>
+              <Button appearance="secondary" type="button" onClick={() => navigate('/miei-viaggi')}>
+                Annulla
+              </Button>
             </div>
           </form>
         </Card>

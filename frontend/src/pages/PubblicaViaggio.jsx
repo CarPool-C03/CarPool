@@ -1,4 +1,5 @@
 import {
+  Badge,
   Button,
   Card,
   MessageBar,
@@ -8,9 +9,7 @@ import {
   Text,
   Title1,
   makeStyles,
-  tokens,
   Field,
-  Input,
 } from '@fluentui/react-components';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -20,10 +19,11 @@ import CampoModulo from '../components/CampoModulo.jsx';
 const useStyles = makeStyles({
   pagina: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-4)' },
   scheda: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-3)', padding: 'clamp(1rem, 3vw, 1.5rem)', maxWidth: '720px' },
-  modulo: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 14rem), 1fr))', gap: 'var(--spazio-3)' },
-  ora: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))', gap: 'var(--spazio-3)' },
+  modulo: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 'var(--spazio-3, 1rem)' },
+  ora: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 'var(--spazio-3, 1rem)' },
   erroreOra: { gridColumn: '1 / -1' },
-  azioni: { gridColumn: '1 / -1', display: 'flex', gap: '12px', alignItems: 'center' },
+  posti: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-1, 0.5rem)' },
+  azioni: { gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', gap: 'var(--spazio-2, 0.75rem)', alignItems: 'center' },
 });
 
 function messaggi(errori) {
@@ -113,9 +113,9 @@ export default function PubblicaViaggio() {
       <Title1 as="h1">Pubblica un viaggio</Title1>
       <Card className={styles.scheda}>
         <Text weight="semibold">Nuovo annuncio</Text>
-        <Text weight="semibold">
+        <Badge appearance="tint">
           Veicolo: {profilo?.veicolo?.modello} · {pubblicazione?.postiMassimi} posti passeggeri
-        </Text>
+        </Badge>
         <form className={styles.modulo} onSubmit={invia} noValidate>
           <CampoModulo etichetta="Partenza da" nome="puntoPartenza" maxLength={200} required
             errore={erroriCampo.puntoPartenza} value={dati.puntoPartenza}
@@ -133,18 +133,31 @@ export default function PubblicaViaggio() {
               errore={undefined} value={dati.data} onChange={(evento) => cambia('data', evento.target.value)} />
             <CampoModulo etichetta="Orario di partenza" nome="ora" type="time" required
               errore={undefined} value={dati.ora} onChange={(evento) => cambia('ora', evento.target.value)} />
-            {erroriCampo.dataOraPartenza && <Text className={styles.erroreOra} role="alert" style={{ color: tokens.colorStatusDangerForeground1 }}>{erroriCampo.dataOraPartenza}</Text>}
+            {erroriCampo.dataOraPartenza && (
+              <Field
+                className={styles.erroreOra}
+                validationMessage={erroriCampo.dataOraPartenza}
+                validationState="error"
+              />
+            )}
           </div>
-          <CampoModulo etichetta="Posti offerti" nome="postiOfferti" type="number" min={1} max={pubblicazione?.postiMassimi} step={1}
-            errore={erroriCampo.postiOfferti} value={dati.postiOfferti}
-            onChange={(evento) => cambia('postiOfferti', evento.target.value)} />
+          <div className={styles.posti}>
+            <CampoModulo etichetta="Posti offerti" nome="postiOfferti" type="number" min={1} max={pubblicazione?.postiMassimi} step={1}
+              errore={erroriCampo.postiOfferti} value={dati.postiOfferti}
+              onChange={(evento) => cambia('postiOfferti', evento.target.value)} />
+            <Text size={200}>
+              I posti offerti non possono superare {pubblicazione?.postiMassimi} posti passeggeri del veicolo.
+            </Text>
+          </div>
           <CampoModulo etichetta="Contributo spese indicativo (€ / passeggero, Facoltativo)" nome="contributo"
             type="number" min={0} step={0.01} errore={erroriCampo.contributoIndicativoEuro}
             value={dati.contributoIndicativoEuro}
             onChange={(evento) => cambia('contributoIndicativoEuro', evento.target.value)} />
           <div className={styles.azioni}>
             <Button appearance="primary" type="submit" disabled={invio}>Pubblica un viaggio</Button>
-            <Link to="/miei-viaggi">I miei viaggi</Link>
+            <Button appearance="secondary" type="button" onClick={() => navigate('/miei-viaggi')}>
+              I miei viaggi
+            </Button>
           </div>
         </form>
       </Card>
