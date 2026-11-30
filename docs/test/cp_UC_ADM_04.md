@@ -1,6 +1,6 @@
 # UC_ADM_04 Assegnare il ruolo di Mobility Manager — category partition e casi di test
 
-<!-- Copia testuale del paragrafo 4.13 del TCS (C03-TCS-ver0.2.0). Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
+<!-- Paragrafo 4.13 del TCS (C03-TCS-ver0.3.0), allineato al RAD 1.1.0. Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
 
 ## Elemento testato
 
@@ -19,19 +19,19 @@
 | Account del Membro selezionato (ambiente) | Stato (SCD_CP_01) | Attivo · In attesa di verifica [error] · Eliminato [error] |
 | Conferma | Risposta dell'Amministratore | conferma · non conferma [single] |
 
-Con i vincoli si ottengono 7 test frame: 4 di errore, 2 singoli e 1 combinazione dei valori restanti.
+Con i vincoli si ottengono 7 test frame: 4 di errore, 2 singoli e 1 combinazione dei valori restanti. Il frame TF03 ha due casi di test: TC_ADM_04.03 con un testo lungo e TC_ADM_04.08 con esattamente 3 caratteri, il valore limite della regola del passo 4.
 
 ## Test frame
 
 | Frame | Scelte | Esito atteso (dal caso d'uso) |
 |---|---|---|
-| TF01 | testo di meno di 3 caratteri | Nessun elenco; errore sull'indirizzo e-mail (4.a1); ripresa dal passo 3. |
-| TF02 | nessun Membro corrispondente | Elenco vuoto; Amministratore informato (4.b1); ripresa dal passo 3. |
-| TF03 | più Membri corrispondenti | Elenco di tutti e soli i Membri corrispondenti, con stato, ruolo e organizzazione. |
-| TF04 | account «In attesa di verifica», conferma | Ruolo non assegnato; errore «account non attivo» (8.a1); ripresa dal passo 5. |
-| TF05 | account «Eliminato», conferma | Ruolo non assegnato; errore «account non attivo» (8.a1). |
-| TF06 | account «Attivo», non conferma | Ruolo invariato (7.a1); nessuna richiesta di assegnazione. |
-| TF07 | un Membro, account «Attivo», conferma | Ruolo di Mobility Manager assegnato; stato dell'account invariato; exit on success. |
+| TF01 | testo di meno di 3 caratteri | Errato: nessun elenco; errore sull'indirizzo e-mail (4.a1); ripresa dal passo 3. |
+| TF02 | nessun Membro corrispondente | Errato: elenco vuoto; Amministratore informato (4.b1); ripresa dal passo 3. |
+| TF03 | più Membri corrispondenti | Corretto: elenco di tutti e soli i Membri corrispondenti, con stato, ruolo e organizzazione. |
+| TF04 | account «In attesa di verifica», conferma | Errato: ruolo non assegnato; errore «account non attivo» (8.a1); ripresa dal passo 5. |
+| TF05 | account «Eliminato», conferma | Errato: ruolo non assegnato; errore «account non attivo» (8.a1). |
+| TF06 | account «Attivo», non conferma | Corretto: ruolo invariato (7.a1); nessuna richiesta di assegnazione. |
+| TF07 | un Membro, account «Attivo», conferma | Corretto: ruolo di Mobility Manager assegnato; stato dell'account invariato; exit on success. |
 
 ## Specifica dei casi di test
 
@@ -44,6 +44,7 @@ Con i vincoli si ottengono 7 test frame: 4 di errore, 2 singoli e 1 combinazione
 | TC_ADM_04.05 | Ambiente: Membro con account «Eliminato» (dati anonimizzati). Input: assegnazione del ruolo a quel Membro. | Errore `ACCOUNT_NON_ATTIVO`; ruolo non assegnato; stato «Eliminato» invariato. |
 | TC_ADM_04.06 | Ricerca «sara.galli», selezione di Sara Galli, assegnazione non confermata (test della pagina). | Nessuna richiesta di assegnazione inviata; Sara Galli resta senza ruolo. |
 | TC_ADM_04.07 | Ricerca «sara.galli»; assegnazione del ruolo a Sara Galli. | `ruoloMobilityManager` di Sara Galli vero; account ancora «Attivo»; al login successivo Sara Galli ha il ruolo MobilityManager. |
+| TC_ADM_04.08 | Ricerca «uni» (esattamente 3 caratteri). | Elenco dei 5 Membri di prova, come in TC_ADM_04.03. |
 
 ## Ambiente, procedure speciali e dipendenze
 

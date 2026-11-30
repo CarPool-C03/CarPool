@@ -40,7 +40,7 @@
 
 | Passo | Attore | Azione |
 |---|---|---|
-| 5.a1 | Sistema | Rileva modello o colore mancanti o fuori limite, oppure posti passeggeri non interi o inferiori a 1; non registra il veicolo e segnala l'errore sul relativo campo. |
+| 5.a1 | Sistema | Rileva modello o colore mancanti o oltre il limite (100 caratteri per il modello, 50 per il colore), oppure posti passeggeri non interi o inferiori a 1; non registra il veicolo e segnala l'errore sul relativo campo. |
 | 5.a2 | Sistema | Il caso d'uso riprende dal passo 4; se il Membro abbandona, termina con exit condition on failure. |
 
 ## Flusso di errore: Veicolo già registrato

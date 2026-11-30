@@ -17,13 +17,18 @@ B -> AS : profilo(membroId)
 AS -> C : profilo(membroId)
 C -> P : recuperaProfilo(membroId)
 P --> C : dati Membro, Account, Organizzazione, Veicolo [0..1]
-C -> CS : calcolaValutazioneMedia(membroId)
+C --> AS : profilo
+AS --> B : profilo
+B -> CS : calcolaValutazioneMedia(membroId)
 CS -> P : calcolaValutazioneMedia(membroId)
 P --> CS : media [0..1]
-CS --> C : media [0..1]
-C --> AS : profilo completo
-AS --> B : profilo completo
-B --> MB : mostraProfilo(profilo)
+CS --> B : media [0..1]
+B --> MB : mostraProfilo(profilo, media)
+note right of B
+  La valutazione media è richiesta dall'interfaccia
+  a ComunitaService: GestioneAccountProfiloSubsystem
+  non dipende da ValutazioniMessaggiSubsystem (SDD 3.2).
+end note
 
 alt Veicolo presente
   B --> MB : mostraVeicolo(veicolo) in sola lettura

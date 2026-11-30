@@ -1,6 +1,6 @@
 # UC_TRIP_06 Rispondere a una richiesta di prenotazione
 
-<!-- Copia testuale del caso d'uso del RAD (C03-RAD-ver1.0.0, par. 3.4.2). Se cambia il RAD, si aggiorna questo file nella stessa PR. -->
+<!-- Copia testuale del caso d'uso del RAD (C03-RAD-ver1.2.0, par. 3.4.2). Se cambia il RAD, si aggiorna questo file nella stessa PR. -->
 
 | Campo | Valore |
 |---|---|
@@ -52,10 +52,17 @@
 | 2.b1 | Sistema | Al passo 2 o al passo 1.a2, rileva che il viaggio è stato cancellato o è concluso, non modifica la richiesta e ne informa il Conducente. |
 | 2.b2 | Sistema | Il caso d’uso termina con exit condition on failure. |
 
+## Flusso di errore: Richiesta non gestibile
+
+| Passo | Attore | Azione |
+|---|---|---|
+| 2.c1 | Sistema | Al passo 2 o al passo 1.a2, rileva che chi risponde non è il Conducente del viaggio, e nega l’operazione, oppure che la richiesta non è più nello stato «In attesa»; non modifica la richiesta e ne informa il Membro. |
+| 2.c2 | Sistema | Il caso d’uso termina con exit condition on failure. |
+
 ## Note
 
 | Campo | Valore |
 |---|---|
 | Scenari collegati | SC_CP_06, SC_CP_10, SC_CP_11 |
 | RF collegati | RF_TRIP_07, RF_TRIP_08, RF_TRIP_09, RF_TRIP_10, RF_TRIP_11 |
-| Special requirements | RNF_PERF_1: notifica dell’esito inoltrata entro 60 secondi. RNF_REL_3: prenotazioni accettate mai superiori ai posti offerti. |
+| Special requirements | RNF_PERF_1: notifica dell’esito inoltrata entro 60 secondi. RNF_INT_1: notifica inviata tramite il provider di posta esterno. |

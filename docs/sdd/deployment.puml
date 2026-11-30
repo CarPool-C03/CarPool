@@ -17,7 +17,7 @@ node "Browser dell'utente" as BR <<device>> {
   }
 }
 
-node "Render\nHosting backend\ncarpool-api-qwe9.onrender.com\npiano free" as HB <<node>> {
+node "Render\nHosting backend\ncarpool-api-qwe9.onrender.com" as HB <<node>> {
   node "Node.js\nAPI REST CarPool" as NODE <<executionEnvironment>> {
     component GestioneAccountProfiloSubsystem
     component GestioneOrganizzazioniSubsystem
@@ -46,10 +46,6 @@ note bottom of NODE
   Un'attività pianificata avvia periodicamente la
   conclusione automatica dei viaggi
   (GestioneViaggiPrenotazioniSubsystem).
-  Una sola istanza su piano free: dopo ~15 min senza
-  richieste va in sleep; l'attività pianificata riprende
-  al risveglio e conclude i viaggi scaduti al primo tick (M10).
-  Migrazioni e seed manuali da locale.
   Deploy automatico da main.
 end note
 

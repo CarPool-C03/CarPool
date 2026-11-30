@@ -41,6 +41,7 @@ class Account {
 }
 class Sessione {
   id <<PK>>
+  hashToken {unique}
   ultimaAttivita
   accountId <<FK>>
 }
@@ -49,6 +50,7 @@ class TokenVerifica {
   tipo
   hashToken
   scadenza
+  usatoIl
   accountId <<FK>>
 }
 class Membro {
