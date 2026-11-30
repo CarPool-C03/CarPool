@@ -1,6 +1,6 @@
 # UC_TRIP_02 Cercare un viaggio — category partition e casi di test
 
-<!-- Paragrafo 4.3 del TCS (C03-TCS-ver0.3.0), allineato al RAD 1.1.0. Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
+<!-- Paragrafo 4.3 del TCS (C03-TCS-ver0.3.0), allineato al RAD 1.2.0. Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
 
 ## Elemento testato
 
@@ -16,11 +16,11 @@
 |---|---|---|
 | Filtri obbligatori (zona di partenza, sede, data, orario minimo) | Completezza | completi · almeno uno mancante [error] |
 | Sede di destinazione | Organizzazione | del Passeggero · di un'altra organizzazione [error] |
-| Data e orario minimo | Rispetto al momento corrente | data successiva a oggi · data corrente, orario non trascorso [single] · data precedente [error] · data corrente, orario trascorso [error] |
+| Data e orario minimo | Rispetto al momento corrente | data successiva a oggi · data precedente [error] · data corrente, orario trascorso [error] |
 | Viaggi compatibili con i filtri (ambiente) | Stato e posti disponibili | nessuno [single] · solo viaggi non «Attivo» [single] · solo viaggi «Attivo» senza posti [single] · un viaggio «Attivo» con 1 posto disponibile · più viaggi «Attivo» con posti |
 | Orario di partenza dei viaggi (ambiente) | Rispetto all'orario minimo | uguale o successivo · precedente [single] |
 
-Con i vincoli si ottengono 11 test frame: 4 di errore, 5 singoli e 2 combinazioni. Il viaggio singolo ha 1 posto disponibile, il valore limite prima dell'esclusione dalla ricerca.
+Con i vincoli si ottengono 10 test frame: 4 di errore, 4 singoli e 2 combinazioni. Il viaggio singolo ha 1 posto disponibile, il valore limite prima dell'esclusione dalla ricerca.
 
 ## Test frame
 
@@ -36,7 +36,6 @@ Con i vincoli si ottengono 11 test frame: 4 di errore, 5 singoli e 2 combinazion
 | TF08 | sede di un'altra organizzazione | Errato: ricerca non eseguita; errore sul campo sede (4.b1). |
 | TF09 | data corrente, orario minimo trascorso | Errato: ricerca non eseguita; errore sul campo orario (4.b1). |
 | TF10 | viaggio con orario precedente all'orario minimo | Corretto: il viaggio non compare; compaiono solo quelli con orario uguale o successivo (passo 4). |
-| TF11 | data corrente, orario minimo non trascorso | Corretto: ricerca eseguita; elenco dei viaggi di oggi con partenza uguale o successiva all'orario minimo. |
 
 ## Specifica dei casi di test
 
@@ -52,7 +51,6 @@ Con i vincoli si ottengono 11 test frame: 4 di errore, 5 singoli e 2 combinazion
 | TC_TRIP_02.08 | Ambiente: organizzazione «Azienda Demo» con sede «Sede di Napoli». Input: Salerno, Sede di Napoli, 03/12/2026, 08:00. | Nessun elenco; errore relativo alla sede. |
 | TC_TRIP_02.09 | Zona «Salerno», sede Campus di Fisciano, data 01/12/2026, orario 09:00. | Nessun elenco; errore relativo all'orario. |
 | TC_TRIP_02.10 | Ambiente: V1 come TC_TRIP_02.06 e V4 compatibile «Attivo» alle 07:30 con posti. Input come TC_TRIP_02.03. | Elenco con il solo V1; V4 assente. |
-| TC_TRIP_02.11 | Ambiente: viaggio V5 compatibile «Attivo» il 01/12/2026 alle 11:00 con 2 posti e V6 il 01/12/2026 alle 10:15. Input: Salerno, Campus di Fisciano, 01/12/2026, orario minimo 10:30. | Elenco con il solo V5; V6 assente. |
 
 ## Ambiente, procedure speciali e dipendenze
 

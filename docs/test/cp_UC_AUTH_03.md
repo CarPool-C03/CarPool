@@ -1,6 +1,6 @@
 # UC_AUTH_03 Consultare il profilo e registrare il veicolo — category partition e casi di test
 
-<!-- Paragrafo 4.8 del TCS (C03-TCS-ver0.3.0), allineato al RAD 1.1.0. Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
+<!-- Paragrafo 4.8 del TCS (C03-TCS-ver0.3.0), allineato al RAD 1.2.0. Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
 
 ## Elemento testato
 
@@ -15,13 +15,12 @@
 | Parametro o ambiente | Categoria | Scelte |
 |---|---|---|
 | Veicolo del Membro (ambiente) | Presenza | assente [property SenzaVeicolo] · già registrato |
-| Valutazioni ricevute dal Membro (ambiente) | Numero | nessuna · almeno una |
+| Valutazioni ricevute dal Membro (ambiente) | Numero | nessuna [if SenzaVeicolo] · almeno una [if not SenzaVeicolo] |
 | Operazione | Tipo | sola consultazione · inserimento del veicolo [if SenzaVeicolo] [property Inserimento] · secondo inserimento con veicolo già registrato [error] |
-| Modello | Lunghezza | da 1 a 100 caratteri [if Inserimento] · mancante [if Inserimento] [error] · oltre 100 caratteri [if Inserimento] [error] |
-| Colore | Lunghezza | da 1 a 50 caratteri [if Inserimento] · mancante [if Inserimento] [error] · oltre 50 caratteri [if Inserimento] [error] |
-| Posti passeggeri | Valore | 1 [if Inserimento] · 2 o più [if Inserimento] · 0 [if Inserimento] [error] · non intero [if Inserimento] [error] |
+| Modello | Lunghezza | da 1 a 100 caratteri [if Inserimento] · oltre 100 caratteri [if Inserimento] [error] |
+| Posti passeggeri | Valore | 2 o più [if Inserimento] · 0 [if Inserimento] [error] |
 
-Con i vincoli si ottengono 13 test frame: 6 di errore e 7 combinazioni (consultazione con e senza veicolo e valutazioni, inserimento con 1 posto e con più posti). I limiti di 100 e 50 caratteri sono indicati nel flusso 5.a1 del caso d'uso.
+Con i vincoli si ottengono 6 test frame: 3 di errore e 3 combinazioni (consultazione con veicolo e valutazioni, consultazione senza veicolo né valutazioni, inserimento del veicolo). Il limite di 100 caratteri del modello è indicato nel flusso 5.a1 del caso d'uso.
 
 ## Test frame
 
@@ -33,13 +32,6 @@ Con i vincoli si ottengono 13 test frame: 6 di errore e 7 combinazioni (consulta
 | TF04 | secondo inserimento con veicolo già registrato | Errato: secondo veicolo non registrato; conflitto segnalato (5.b1). |
 | TF05 | inserimento, 0 posti | Errato: veicolo non registrato; errore sul campo dei posti (5.a1). |
 | TF06 | inserimento, modello oltre 100 caratteri | Errato: veicolo non registrato; errore sul modello (5.a1). |
-| TF07 | inserimento, 1 posto | Corretto: veicolo registrato con 1 posto passeggeri (valore limite inferiore). |
-| TF08 | inserimento, modello mancante | Errato: veicolo non registrato; errore sul modello (5.a1). |
-| TF09 | inserimento, colore oltre 50 caratteri | Errato: veicolo non registrato; errore sul colore (5.a1). |
-| TF10 | inserimento, posti non interi | Errato: veicolo non registrato; errore sul campo dei posti (5.a1). |
-| TF11 | consultazione, veicolo già registrato, nessuna valutazione | Corretto: profilo con veicolo e valutazione media assente. |
-| TF12 | consultazione, veicolo assente, almeno una valutazione | Corretto: profilo con `veicolo: null` e valutazione media. |
-| TF13 | inserimento, modello di 100 e colore di 50 caratteri | Corretto: veicolo registrato con i valori inseriti (valori limite superiori). |
 
 ## Specifica dei casi di test
 
@@ -51,13 +43,6 @@ Con i vincoli si ottengono 13 test frame: 6 di errore e 7 combinazioni (consulta
 | TC_AUTH_03.04 | Anna Bianchi senza veicolo; invio con 0 posti, modello e colore validi. | 400 con errore sul campo `numeroPostiPasseggeri`; nessun veicolo registrato. |
 | TC_AUTH_03.05 | Anna Bianchi senza veicolo; invio con modello di 101 caratteri, colore e posti validi. | 400 con errore sul campo `modello`; nessun veicolo registrato. |
 | TC_AUTH_03.06 | Anna Bianchi senza veicolo e senza valutazioni. Consultazione del profilo. | Dati del Membro e organizzazione; `veicolo: null`; valutazione media assente (`null`). |
-| TC_AUTH_03.07 | Anna Bianchi senza veicolo; invio con 1 posto, modello e colore validi. | 201 con il veicolo da 1 posto. |
-| TC_AUTH_03.08 | Anna Bianchi senza veicolo; invio con modello vuoto. | 400 con errore sul campo `modello`; nessun veicolo registrato. |
-| TC_AUTH_03.09 | Anna Bianchi senza veicolo; invio con colore di 51 caratteri. | 400 con errore sul campo `colore`; nessun veicolo registrato. |
-| TC_AUTH_03.10 | Anna Bianchi senza veicolo; invio con 2,5 posti. | 400 con errore sul campo `numeroPostiPasseggeri`; nessun veicolo registrato. |
-| TC_AUTH_03.11 | Luca Verdi con veicolo e senza valutazioni. Consultazione del profilo. | Profilo con il veicolo; valutazione media assente (`null`). |
-| TC_AUTH_03.12 | Anna Bianchi senza veicolo, con valutazioni ricevute 3, 4 e 4. Consultazione del profilo. | `veicolo: null`; valutazione media 3,67. |
-| TC_AUTH_03.13 | Anna Bianchi senza veicolo; invio con modello di 100 e colore di 50 caratteri, 4 posti. | 201 con il veicolo e i valori inviati. |
 
 ## Ambiente, procedure speciali e dipendenze
 

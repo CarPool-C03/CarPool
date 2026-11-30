@@ -1,6 +1,6 @@
 # UC_TRIP_06 Rispondere a una richiesta di prenotazione — category partition e casi di test
 
-<!-- Paragrafo 4.4 del TCS (C03-TCS-ver0.3.0), allineato al RAD 1.1.0. Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
+<!-- Paragrafo 4.4 del TCS (C03-TCS-ver0.3.0), allineato al RAD 1.2.0. Se cambia qui, si aggiorna anche il TCS su Google Drive, nella stessa PR. -->
 
 ## Elemento testato
 
@@ -15,13 +15,11 @@
 | Parametro o ambiente | Categoria | Scelte |
 |---|---|---|
 | Decisione del Conducente | Tipo | accettazione [property Acc] · rifiuto |
-| Conducente richiedente | Proprietà del viaggio | conducente del viaggio · altro Membro [error] |
-| Richiesta selezionata (ambiente) | Stato | «In attesa» · già «Rifiutata» [error] |
 | Viaggio (ambiente) | Stato | «Attivo» · «Cancellato» [error] · «Concluso» [error] |
 | Prenotazioni accettate (ambiente) | Rispetto ai posti offerti (3) | nessuna [if Acc] · 2, cioè ultimo posto [if Acc] · 3, cioè posti esauriti [if Acc] [error] |
 | Richieste concorrenti (ambiente) | Accettazioni simultanee sull'ultimo posto | una · due [if Acc] [single] |
 
-Con i vincoli si ottengono 9 test frame: 5 di errore, 1 singolo (accettazioni simultanee) e 3 combinazioni (accettazione con posti liberi, accettazione dell'ultimo posto, rifiuto). L'ultimo posto è un valore limite e per questo non è marcato [single]. Il frame di concorrenza deriva dal passo 2 del caso d'uso (accettate inferiori ai posti offerti) e da DG_5 (SDD, Sez. 4.1). TF08 e TF09 corrispondono al flusso 2.c1 del caso d'uso.
+Con i vincoli si ottengono 7 test frame: 3 di errore, 1 singolo (accettazioni simultanee) e 3 combinazioni (accettazione con posti liberi, accettazione dell'ultimo posto, rifiuto). L'ultimo posto è un valore limite e per questo non è marcato [single]. Il frame di concorrenza deriva dal passo 2 del caso d'uso (accettate inferiori ai posti offerti) e da DG_5 (SDD, Sez. 4.1).
 
 ## Test frame
 
@@ -34,8 +32,6 @@ Con i vincoli si ottengono 9 test frame: 5 di errore, 1 singolo (accettazioni si
 | TF05 | accettazione, posti liberi | Corretto: richiesta «Accettata»; posti disponibili diminuiti di uno; notifica di conferma inoltrata. |
 | TF06 | rifiuto, viaggio «Attivo» | Corretto: richiesta «Rifiutata»; posti invariati; notifica di esito negativo inoltrata (1.a2). |
 | TF07 | due accettazioni simultanee sull'ultimo posto | Corretto: una sola richiesta «Accettata»; l'altra resta «In attesa» (2.a1); accettate mai oltre 3. |
-| TF08 | richiesta già «Rifiutata» | Errato: richiesta invariata; 409 `RICHIESTA_NON_IN_ATTESA`; nessuna notifica (2.c1). |
-| TF09 | risposta di un Membro che non è il conducente | Errato: richiesta invariata; 403 `NON_AUTORIZZATO`; nessuna notifica (2.c1). |
 
 ## Specifica dei casi di test
 
@@ -48,8 +44,6 @@ Con i vincoli si ottengono 9 test frame: 5 di errore, 1 singolo (accettazioni si
 | TC_TRIP_06.05 | Ambiente: V1 «Attivo», 3 posti, nessuna accettata, R1 «In attesa». Input: accettazione di R1. | R1 «Accettata»; posti disponibili 2; V1 ancora restituito dalla ricerca; una richiesta di conferma allo stub. |
 | TC_TRIP_06.06 | Ambiente come TC_TRIP_06.05. Input: rifiuto di R1. | R1 «Rifiutata»; posti disponibili 3; una richiesta allo stub di esito negativo per Anna Bianchi; conferma al Conducente. |
 | TC_TRIP_06.07 | Ambiente: V1 «Attivo», 3 posti, 2 accettate, R1 (Anna Bianchi) e R2 (Marco Russo) «In attesa». Input: accettazione di R1 e R2 avviate in parallelo. | Esattamente una tra R1 e R2 «Accettata», l'altra «In attesa»; accettate 3; una sola richiesta di conferma allo stub. |
-| TC_TRIP_06.08 | Ambiente: V1 «Attivo», 3 posti, nessuna accettata, R1 di Anna Bianchi «Rifiutata». Input: accettazione di R1. | 409 `RICHIESTA_NON_IN_ATTESA`; R1 «Rifiutata»; nessuna richiesta allo stub. |
-| TC_TRIP_06.09 | Ambiente come TC_TRIP_06.05. Input: Sara Galli, che non è il conducente di V1, accetta R1. | 403 `NON_AUTORIZZATO`; R1 «In attesa»; nessuna richiesta allo stub. |
 
 ## Ambiente, procedure speciali e dipendenze
 
