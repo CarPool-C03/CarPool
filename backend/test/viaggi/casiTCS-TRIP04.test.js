@@ -76,6 +76,7 @@ describe('UC_TRIP_04 - casi TCS', () => {
     expect(risposta.status).toBe(204);
     expect((await statoViaggio(creata.body.id)).stato).toBe('Cancellato');
     expect(await statiRichieste(creata.body.id)).toEqual(['Rifiutata', 'Annullata']);
+    expect(NotificaService.inviaNotificaCancellazione).not.toHaveBeenCalled();
   });
 
   test.each(['Concluso', 'Cancellato'])(
