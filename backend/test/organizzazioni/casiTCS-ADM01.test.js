@@ -109,6 +109,7 @@ describe('UC_ADM_01 - casi TCS', () => {
     const dati = datiComuni();
     const creata = await OrganizzazioneService.registraOrganizzazione(dati);
     create.push(creata.id);
+    expect(creata.attiva).toBe(true);
     expect(creata.sedi).toHaveLength(1);
     expect(creata.domini).toEqual(dati.domini);
     await expect(OrganizzazioneService.riconosciDominio(`mario.rossi@${dati.domini[0]}`))
