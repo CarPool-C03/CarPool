@@ -84,7 +84,10 @@ describe('Ricerca', () => {
     );
   });
 
-  test('TC_TRIP_02.04 - mostra il messaggio quando la ricerca non restituisce viaggi attivi', async () => {
+  test.each([
+    ['TC_TRIP_02.04', 'i soli viaggi compatibili sono inattivi'],
+    ['TC_TRIP_02.05', 'il solo viaggio compatibile è al completo'],
+  ])('%s - mostra il messaggio quando %s', async () => {
     richiesta.mockResolvedValueOnce([{ id: 1, nome: 'Campus di Fisciano' }]);
     richiesta.mockResolvedValueOnce({ viaggi: [] });
 
