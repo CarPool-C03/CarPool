@@ -15,6 +15,12 @@ const DATI_VALIDI = {
   email: EMAIL,
   password: PASSWORD,
 };
+const DATI_ANNA = {
+  nome: 'Anna',
+  cognome: 'Bianchi',
+  email: 'anna.bianchi@studenti.unisa.it',
+  password: PASSWORD,
+};
 const emailAggiuntiva = 'mario.rossi.usato@studenti.unisa.it';
 let organizzazioneId;
 let organizzazioneCreata;
@@ -44,7 +50,7 @@ async function preparaTest() {
 
 async function dopoTest() {
   await PersistenzaService.transazione(async (tx) => {
-    for (const email of [EMAIL, emailAggiuntiva]) {
+    for (const email of [EMAIL, DATI_ANNA.email, emailAggiuntiva]) {
       const accounts = await tx.query('SELECT id FROM "Account" WHERE email = $1', [email]);
       for (const account of accounts) {
         await tx.query('DELETE FROM "TokenVerifica" WHERE "accountId" = $1', [account.id]);
@@ -70,17 +76,17 @@ async function contaAccount(email) {
   return riga.quantita;
 }
 
-async function creaAccountEsistente(email) {
+async function creaAccountEsistente({ email, nome, cognome, password }) {
   await PersistenzaService.transazione(async (tx) => {
     const [account] = await tx.query(
       'INSERT INTO "Account" (email, "passwordHash", "tipoAccount", stato) ' +
         'VALUES ($1, $2, $3, $4) RETURNING id',
-      [email, await bcrypt.hash(PASSWORD, 4), 'Membro', 'Attivo'],
+      [email, await bcrypt.hash(password, 4), 'Membro', 'Attivo'],
     );
     await tx.query(
       'INSERT INTO "Membro" (nome, cognome, "accountId", "organizzazioneId") ' +
         'VALUES ($1, $2, $3, $4)',
-      ['Mario', 'Rossi', account.id, organizzazioneId],
+      [nome, cognome, account.id, organizzazioneId],
     );
   });
 }
@@ -102,6 +108,7 @@ async function accountConOrganizzazione(email) {
 }
 
 module.exports = {
+  DATI_ANNA,
   DATI_VALIDI,
   EMAIL,
   NotificaService,
