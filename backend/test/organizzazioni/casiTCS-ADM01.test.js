@@ -102,6 +102,7 @@ describe('UC_ADM_01 - casi TCS', () => {
       [libero],
     );
     expect(righe).toHaveLength(0);
+    await expect(OrganizzazioneService.riconosciDominio(`mario.rossi@${libero}`)).resolves.toBeNull();
   });
 
   test('TC_ADM_01.09 - una sede e un dominio: organizzazione attiva, dominio riconosciuto subito', async () => {
