@@ -76,8 +76,11 @@ describe('GET /api/viaggi/ricerca', () => {
   });
 
   test('TC_TRIP_02.06 - un viaggio compatibile: mostra dati e posti residui', async () => {
-    const viaggioId = await creaViaggio(contesto, { postiOfferti: 3 });
+    const dataOraPartenza = '2026-12-03T08:00:00+01:00';
+    const viaggioId = await creaViaggio(contesto, { dataOraPartenza, postiOfferti: 3 });
+    const secondoPasseggero = await aggiungiAccount(contesto);
     await creaRichiesta(viaggioId, contesto.passeggero.membroId);
+    await creaRichiesta(viaggioId, secondoPasseggero.membroId);
     const altraSede = await aggiungiSede(
       contesto,
       contesto.passeggero.organizzazioneId,
@@ -87,13 +90,14 @@ describe('GET /api/viaggi/ricerca', () => {
     const risposta = await cerca(contesto);
 
     expect(risposta.status).toBe(200);
-    expect(risposta.body.viaggi).toHaveLength(1);
+    expect(risposta.body.viaggi.map(({ id }) => id)).toEqual([viaggioId]);
     expect(risposta.body.viaggi[0]).toMatchObject({
       id: viaggioId,
+      dataOraPartenza: new Date(dataOraPartenza).toISOString(),
       puntoPartenza: 'Salerno, Piazza della Concordia',
       sede: { id: contesto.sede.id, nome: 'Campus di Fisciano' },
       postiOfferti: 3,
-      postiDisponibili: 2,
+      postiDisponibili: 1,
       contributoIndicativoEuro: 3.5,
       conducente: { id: contesto.conducente.membroId },
     });
