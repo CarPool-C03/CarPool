@@ -113,20 +113,20 @@ describe('Modifica dei viaggi', () => {
       'UPDATE "Viaggio" SET stato = $1 WHERE id = $2',
       ['Concluso', creata.body.id],
     );
-
     const risposta = await request(creaApp())
       .put(`/api/viaggi/${creata.body.id}`)
       .set('Cookie', contesto.cookie)
-      .send(datiViaggio(contesto.sede.id));
+      .send(datiViaggio(contesto.sede.id, { dataOraPartenza: '2026-12-03T08:30:00+01:00' }));
 
     expect(risposta.status).toBe(409);
     expect(risposta.body.errore.codice).toBe('VIAGGIO_NON_ATTIVO');
     const [salvato] = await PersistenzaService.query(
-      'SELECT stato, "puntoPartenza" FROM "Viaggio" WHERE id = $1',
+      'SELECT stato, "puntoPartenza", "dataOraPartenza" FROM "Viaggio" WHERE id = $1',
       [creata.body.id],
     );
     expect(salvato).toEqual({
       stato: 'Concluso',
+      dataOraPartenza: new Date(creata.body.dataOraPartenza),
       puntoPartenza: datiViaggio(contesto.sede.id).puntoPartenza,
     });
   });
