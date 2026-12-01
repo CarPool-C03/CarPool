@@ -1,6 +1,7 @@
 const {
   DATI_VALIDI,
   EMAIL,
+  DATI_ANNA,
   NotificaService,
   PersistenzaService,
   creaAccountEsistente,
@@ -20,7 +21,7 @@ describe('Registrazione e verifica e-mail', () => {
   test('TC_AUTH_01.01 - dato obbligatorio mancante: errore sul cognome', async () => {
     const risposta = await request(creaApp())
       .post('/api/account/registrazione')
-      .send({ ...DATI_VALIDI, cognome: '' });
+      .send({ ...DATI_VALIDI, cognome: '', password: 'Carpool1' });
 
     expect(risposta.status).toBe(400);
     expect(risposta.body.errori).toEqual(
@@ -34,7 +35,7 @@ describe('Registrazione e verifica e-mail', () => {
     const email = 'mario.rossi@@studenti.unisa.it';
     const risposta = await request(creaApp())
       .post('/api/account/registrazione')
-      .send({ ...DATI_VALIDI, email });
+      .send({ ...DATI_VALIDI, email, password: 'Carpool1' });
 
     expect(risposta.status).toBe(400);
     expect(risposta.body.errori).toEqual(
@@ -59,17 +60,19 @@ describe('Registrazione e verifica e-mail', () => {
   });
 
   test('TC_AUTH_01.04 - e-mail già registrata', async () => {
-    await creaAccountEsistente(EMAIL);
-    const numeroAccount = await contaAccount(EMAIL);
+    const { email } = DATI_ANNA;
+    await creaAccountEsistente(DATI_ANNA);
+    const numeroAccount = await contaAccount(email);
+    expect(numeroAccount).toBe(1);
     const risposta = await request(creaApp())
       .post('/api/account/registrazione')
-      .send(DATI_VALIDI);
+      .send(DATI_ANNA);
 
     expect(risposta.status).toBe(400);
     expect(risposta.body.errori).toEqual(
       expect.arrayContaining([expect.objectContaining({ campo: 'email' })]),
     );
-    expect(await contaAccount(EMAIL)).toBe(numeroAccount);
+    expect(await contaAccount(email)).toBe(numeroAccount);
     expect(NotificaService.inviaLinkVerifica).not.toHaveBeenCalled();
   });
 
@@ -95,9 +98,10 @@ describe('Registrazione e verifica e-mail', () => {
   test('TC_AUTH_01.06 - link valido: account Attivo associato all’organizzazione', async () => {
     const registrazione = await request(creaApp())
       .post('/api/account/registrazione')
-      .send(DATI_VALIDI);
+      .send({ ...DATI_VALIDI, nome: 'A'.repeat(100), password: 'Carpool1' });
     expect(registrazione.status).toBe(201);
     expect((await accountConOrganizzazione(EMAIL)).stato).toBe('InAttesaDiVerifica');
+    expect(NotificaService.inviaLinkVerifica).toHaveBeenCalledTimes(1);
     expect(NotificaService.inviaLinkVerifica).toHaveBeenCalledWith(
       EMAIL,
       expect.stringContaining('token='),

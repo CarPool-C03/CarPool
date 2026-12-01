@@ -84,14 +84,18 @@ describe('Pubblicazione viaggio e ricerca Strategy', () => {
   test('TC_TRIP_03.01 - ricerca e pubblicazione: membro autorizzato invia una richiesta', async () => {
     const pubblicazione = await pubblica(
       contesto,
-      datiViaggio(contesto.sede.id, { postiOfferti: 1 }),
+      datiViaggio(contesto.sede.id, { postiOfferti: 3 }),
     );
     const risultati = await cerca(contesto);
 
     expect(pubblicazione.status).toBe(201);
     expect(risultati.status).toBe(200);
     expect(risultati.body.viaggi).toContainEqual(
-      expect.objectContaining({ id: pubblicazione.body.id }),
+      expect.objectContaining({
+        id: pubblicazione.body.id,
+        postiOfferti: 3,
+        postiDisponibili: 3,
+      }),
     );
 
     const richiestaCreata = await request(creaApp())
@@ -103,5 +107,10 @@ describe('Pubblicazione viaggio e ricerca Strategy', () => {
       stato: 'InAttesa',
       viaggio: { id: pubblicazione.body.id, stato: 'Attivo' },
     });
+
+    const viaggioDopo = await request(creaApp())
+      .get(`/api/viaggi/${pubblicazione.body.id}`)
+      .set('Cookie', contesto.passeggero.cookie);
+    expect(viaggioDopo.body.postiDisponibili).toBe(3);
   });
 });
