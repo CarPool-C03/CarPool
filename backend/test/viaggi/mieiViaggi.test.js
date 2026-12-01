@@ -28,7 +28,7 @@ describe('I miei viaggi', () => {
   test('TC_TRIP_04.01 - I miei viaggi: restituisce viaggi attivi e conclusi con le richieste', async () => {
     const attivo = await pubblica(contesto, datiViaggio(contesto.sede.id));
     const altroAttivo = await pubblica(contesto, datiViaggio(contesto.sede.id, {
-      dataOraPartenza: '2026-12-03T09:00:00+01:00',
+      dataOraPartenza: '2026-12-02T09:00:00+01:00',
     }));
     const concluso = await pubblica(contesto, datiViaggio(contesto.sede.id, {
       dataOraPartenza: '2026-12-04T08:00:00+01:00',
@@ -41,8 +41,8 @@ describe('I miei viaggi', () => {
       ['Concluso', [concluso.body.id, altroConcluso.body.id]],
     );
     const passeggeri = await Promise.all([
-      aggiungiAccount(contesto),
-      aggiungiAccount(contesto),
+      aggiungiAccount(contesto, { nome: 'Anna' }),
+      aggiungiAccount(contesto, { nome: 'Marco' }),
       aggiungiAccount(contesto),
       aggiungiAccount(contesto),
     ]);
@@ -50,7 +50,7 @@ describe('I miei viaggi', () => {
       allineaOrganizzazione(passeggero, contesto.conducente.organizzazioneId)));
     const richieste = [
       [passeggeri[0], attivo.body.id, 'InAttesa'],
-      [passeggeri[1], altroAttivo.body.id, 'Accettata'],
+      [passeggeri[1], attivo.body.id, 'Accettata'],
       [passeggeri[2], concluso.body.id, 'Rifiutata'],
       [passeggeri[3], altroConcluso.body.id, 'Annullata'],
     ];
@@ -68,31 +68,34 @@ describe('I miei viaggi', () => {
 
     expect(risposta.status).toBe(200);
     expect(risposta.body.attivi.map((viaggio) => viaggio.id)).toEqual([
-      attivo.body.id,
       altroAttivo.body.id,
+      attivo.body.id,
     ]);
     expect(risposta.body.conclusi.map((viaggio) => viaggio.id)).toEqual([
       altroConcluso.body.id,
       concluso.body.id,
     ]);
-    expect(risposta.body.attivi.map((viaggio) => viaggio.richieste[0])).toMatchObject([
-      {
+    const [viaggioV2, viaggioV1] = risposta.body.attivi;
+    expect(viaggioV1.richieste).toHaveLength(2);
+    expect(viaggioV1.richieste).toEqual(expect.arrayContaining([
+      expect.objectContaining({
         stato: 'InAttesa',
-        passeggero: {
+        passeggero: expect.objectContaining({
           id: passeggeri[0].membroId,
-          nome: 'Utente',
+          nome: 'Anna',
           cognome: 'Test',
-        },
-      },
-      {
+        }),
+      }),
+      expect.objectContaining({
         stato: 'Accettata',
-        passeggero: {
+        passeggero: expect.objectContaining({
           id: passeggeri[1].membroId,
-          nome: 'Utente',
+          nome: 'Marco',
           cognome: 'Test',
-        },
-      },
-    ]);
+        }),
+      }),
+    ]));
+    expect(viaggioV2.richieste).toEqual([]);
     expect(risposta.body.conclusi.map((viaggio) => viaggio.richieste[0])).toMatchObject([
       {
         stato: 'Annullata',
