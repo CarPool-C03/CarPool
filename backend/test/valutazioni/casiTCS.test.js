@@ -3,7 +3,9 @@ const {
   aggiungiValutazione,
   creaContesto,
   pulisciValutazioni,
+  preparaSara,
   valuta,
+  valutazioniRegistrate,
   viaggioConPartecipante,
 } = require('./fixture');
 
@@ -34,6 +36,8 @@ describe('UC_TRIP_09 - casi TCS', () => {
 
     expect(risposta.status).toBe(409);
     expect(risposta.body.errore.codice).toBe('VIAGGIO_NON_CONCLUSO');
+    expect(risposta.body.errore.messaggio).toBe('Il viaggio non è concluso');
+    expect(await valutazioniRegistrate()).toEqual([]);
   });
 
   test('TC_TRIP_09.02 - prenotazione rifiutata: partecipazione non consentita', async () => {
@@ -48,17 +52,24 @@ describe('UC_TRIP_09 - casi TCS', () => {
 
     expect(risposta.status).toBe(403);
     expect(risposta.body.errore.codice).toBe('NON_PARTECIPANTE');
+    expect(risposta.body.errore.messaggio)
+      .toBe('La valutazione è consentita solo tra partecipanti del viaggio');
+    expect(await valutazioniRegistrate()).toEqual([]);
   });
 
   test('TC_TRIP_09.03 - valutatore estraneo: valutazione non consentita', async () => {
     const viaggioId = await viaggioConPartecipante(contesto);
-    const risposta = await valuta(contesto.cookieAltroPasseggero, viaggioId, {
+    const cookieSara = await preparaSara(contesto);
+    const risposta = await valuta(cookieSara, viaggioId, {
       valutatoId: contesto.conducente.membroId,
       punteggio: 4,
     });
 
     expect(risposta.status).toBe(403);
     expect(risposta.body.errore.codice).toBe('NON_PARTECIPANTE');
+    expect(risposta.body.errore.messaggio)
+      .toBe('La valutazione è consentita solo tra partecipanti del viaggio');
+    expect(await valutazioniRegistrate()).toEqual([]);
   });
 
   test('TC_TRIP_09.04 - valutazione duplicata: media e numero restano invariati', async () => {
@@ -69,6 +80,7 @@ describe('UC_TRIP_09 - casi TCS', () => {
       viaggioId,
       punteggio: 3,
     });
+    const prima = await valutazioniRegistrate();
     const risposta = await valuta(contesto.cookieConducente, viaggioId, {
       valutatoId: contesto.passeggero.membroId,
       punteggio: 5,
@@ -83,6 +95,9 @@ describe('UC_TRIP_09 - casi TCS', () => {
 
     expect(risposta.status).toBe(409);
     expect(risposta.body.errore.codice).toBe('VALUTAZIONE_GIA_INVIATA');
+    expect(risposta.body.errore.messaggio)
+      .toBe('Hai già valutato questo partecipante per il viaggio');
+    expect(await valutazioniRegistrate()).toEqual(prima);
     expect(valutazioni).toEqual([{ punteggio: 3 }]);
     expect(mediaValutato).toBe(3);
   });
@@ -96,6 +111,7 @@ describe('UC_TRIP_09 - casi TCS', () => {
 
     expect(risposta.status).toBe(400);
     expect(risposta.body.errori).toContainEqual(expect.objectContaining({ campo: 'punteggio' }));
+    expect(await valutazioniRegistrate()).toEqual([]);
   });
 
   test('TC_TRIP_09.06 - punteggio 1: registrato e media aggiornata', async () => {
@@ -122,17 +138,22 @@ describe('UC_TRIP_09 - casi TCS', () => {
 
   test('TC_TRIP_09.09 - con commento: valutazione e commento registrati', async () => {
     const viaggioId = await viaggioConPartecipante(contesto);
+    const commento = 'Puntuale. '.repeat(50);
+    expect(commento).toHaveLength(500);
     const risposta = await valuta(contesto.cookieConducente, viaggioId, {
       valutatoId: contesto.passeggero.membroId,
       punteggio: 3,
-      commento: 'Puntuale',
+      commento,
     });
 
     expect(risposta.status).toBe(201);
     expect(risposta.body).toMatchObject({
       punteggio: 3,
-      commento: 'Puntuale',
+      commento,
       mediaValutato: 3,
     });
+    const [persistita] = await valutazioniRegistrate();
+    expect(persistita).toMatchObject({ punteggio: 3, commento });
+    expect(persistita.commento).toHaveLength(500);
   });
 });

@@ -64,19 +64,19 @@ describe('UC_TRIP_09 - media e valutazione reciproca', () => {
     expect(risposta.body.mediaValutato).toBe(4);
   });
 
-  test('TC_TRIP_09.11 - commento e media Conducente 3,33', async () => {
+  test('TC_TRIP_09.11 - punteggio 1 senza commento: media Conducente 3,00', async () => {
     await preparaMediaConducente();
     const viaggioId = await viaggioConPartecipante(contesto);
     const risposta = await valuta(contesto.cookie, viaggioId, {
       valutatoId: contesto.conducente.membroId,
-      punteggio: 2,
-      commento: 'Ritardo di 10 minuti',
+      punteggio: 1,
     });
 
     expect(risposta.status).toBe(201);
     expect(risposta.body).toMatchObject({
-      commento: 'Ritardo di 10 minuti',
-      mediaValutato: 3.33,
+      punteggio: 1,
+      commento: null,
+      mediaValutato: 3,
     });
   });
 });
