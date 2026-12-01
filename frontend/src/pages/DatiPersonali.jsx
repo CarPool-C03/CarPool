@@ -31,6 +31,12 @@ export default function DatiPersonali({ profilo }) {
           <Dato styles={styles} etichetta="Cognome" valore={profilo.cognome} />
           <Dato styles={styles} etichetta="E-mail verificata" valore={profilo.email} />
           <Dato styles={styles} etichetta="Organizzazione" valore={profilo.organizzazione?.denominazione} />
+          {profilo.valutazioneMedia != null && (
+            <Dato styles={styles} etichetta="Valutazione media"
+              valore={profilo.valutazioneMedia.toLocaleString('it-IT', {
+                minimumFractionDigits: 2, maximumFractionDigits: 2,
+              })} />
+          )}
         </div>
       </section>
       <section className={styles.sezione} aria-labelledby="titolo-account">
