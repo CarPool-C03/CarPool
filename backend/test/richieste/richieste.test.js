@@ -2,6 +2,7 @@ const request = require('supertest');
 const { creaApp } = require('../../src/app');
 const PersistenzaService = require('../../src/subsystems/persistenza/PersistenzaService');
 const {
+  aggiungiPasseggero,
   creaContesto,
   creaRichiesta,
   creaViaggio,
@@ -34,29 +35,48 @@ describe('Richieste di prenotazione: creazione', () => {
       stato: 'InAttesa',
       viaggio: { id: viaggioId, stato: 'Attivo' },
     });
+    const viaggio = await request(creaApp())
+      .get(`/api/viaggi/${viaggioId}`)
+      .set('Cookie', contesto.cookie);
+    expect(viaggio.body.postiDisponibili).toBe(3);
   });
 
   test('TC_TRIP_03.02 - Richiesta: accettata in attesa anche senza posti disponibili', async () => {
-    const viaggioId = await creaViaggio(contesto, { postiOfferti: 1 });
-    await creaRichiesta(viaggioId, contesto.altroPasseggero.membroId, 'Accettata');
+    const viaggioId = await creaViaggio(contesto, { postiOfferti: 3 });
+    const primo = await aggiungiPasseggero(contesto);
+    const secondo = await aggiungiPasseggero(contesto);
+    for (const passeggeroId of [
+      contesto.altroPasseggero.membroId,
+      primo.membroId,
+      secondo.membroId,
+    ]) {
+      await creaRichiesta(viaggioId, passeggeroId, 'Accettata');
+    }
     const risposta = await request(creaApp())
       .post(`/api/viaggi/${viaggioId}/richieste`)
       .set('Cookie', contesto.cookie);
 
     expect(risposta.status).toBe(201);
     expect(risposta.body.stato).toBe('InAttesa');
+    const viaggio = await request(creaApp())
+      .get(`/api/viaggi/${viaggioId}`)
+      .set('Cookie', contesto.cookie);
+    expect(viaggio.body.postiDisponibili).toBe(0);
   });
 
   test('TC_TRIP_03.03 - Richiesta: rifiutata sul proprio viaggio', async () => {
-    const viaggioId = await creaViaggio(contesto, {
-      conducenteId: contesto.passeggero.membroId,
-    });
+    const viaggioId = await creaViaggio(contesto);
     const risposta = await request(creaApp())
       .post(`/api/viaggi/${viaggioId}/richieste`)
-      .set('Cookie', contesto.cookie);
+      .set('Cookie', contesto.cookieConducente);
 
     expect(risposta.status).toBe(409);
     expect(risposta.body.errore.codice).toBe('VIAGGIO_PROPRIO');
+    const [conteggio] = await PersistenzaService.query(
+      'SELECT COUNT(*)::int AS totale FROM "RichiestaPrenotazione" WHERE "viaggioId" = $1',
+      [viaggioId],
+    );
+    expect(conteggio.totale).toBe(0);
   });
 
   test('TC_TRIP_03.04 - Richiesta: rifiutata per un viaggio non Attivo', async () => {
@@ -67,6 +87,11 @@ describe('Richieste di prenotazione: creazione', () => {
         .set('Cookie', contesto.cookie);
       expect(risposta.status).toBe(409);
       expect(risposta.body.errore.codice).toBe('VIAGGIO_NON_ATTIVO');
+      const [conteggio] = await PersistenzaService.query(
+        'SELECT COUNT(*)::int AS totale FROM "RichiestaPrenotazione" WHERE "viaggioId" = $1',
+        [viaggioId],
+      );
+      expect(conteggio.totale).toBe(0);
     }
   });
 
@@ -79,6 +104,13 @@ describe('Richieste di prenotazione: creazione', () => {
         .set('Cookie', contesto.cookie);
       expect(risposta.status).toBe(409);
       expect(risposta.body.errore.codice).toBe('RICHIESTA_GIA_PRESENTE');
+      const [conteggio] = await PersistenzaService.query(
+        `SELECT COUNT(*)::int AS totale
+         FROM "RichiestaPrenotazione"
+         WHERE "viaggioId" = $1 AND "passeggeroId" = $2`,
+        [viaggioId, contesto.passeggero.membroId],
+      );
+      expect(conteggio.totale).toBe(1);
     }
   });
 
