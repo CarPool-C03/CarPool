@@ -113,11 +113,17 @@ describe('GET /api/viaggi/ricerca', () => {
       postiOfferti: 4,
       contributoIndicativoEuro: null,
     });
+    const secondoPasseggero = await aggiungiAccount(contesto);
     await creaRichiesta(primo, contesto.passeggero.membroId);
+    await creaRichiesta(primo, secondoPasseggero.membroId);
     const risposta = await cerca(contesto);
 
     expect(risposta.status).toBe(200);
     expect(risposta.body.viaggi.map(({ id }) => id)).toEqual([primo, secondo]);
+    expect(risposta.body.viaggi[0]).toMatchObject({
+      postiDisponibili: 1,
+      contributoIndicativoEuro: 3.5,
+    });
     expect(risposta.body.viaggi[1]).toMatchObject({
       postiDisponibili: 4,
       contributoIndicativoEuro: null,
