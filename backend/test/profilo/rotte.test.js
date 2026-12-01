@@ -115,21 +115,25 @@ describe('API profilo e veicolo', () => {
   });
 
   test('TC_AUTH_03.03 - Veicolo: un secondo inserimento viene rifiutato', async () => {
-    await request(creaApp())
+    const originale = await request(creaApp())
       .post('/api/profilo/veicolo')
       .set('Cookie', cookieMembro)
       .send(datiVeicolo);
+    expect(originale.status).toBe(201);
+    expect(originale.body).toMatchObject(datiVeicolo);
+
     const secondo = await request(creaApp())
       .post('/api/profilo/veicolo')
       .set('Cookie', cookieMembro)
-      .send({ ...datiVeicolo, modello: 'Altro modello' });
+      .send({ modello: 'Altro modello', colore: 'Nero', numeroPostiPasseggeri: 2 });
     const profilo = await request(creaApp())
       .get('/api/profilo')
       .set('Cookie', cookieMembro);
 
     expect(secondo.status).toBe(409);
     expect(secondo.body.errore.codice).toBe('VEICOLO_GIA_PRESENTE');
-    expect(profilo.body.veicolo.modello).toBe(datiVeicolo.modello);
+    expect(profilo.status).toBe(200);
+    expect(profilo.body.veicolo).toEqual(originale.body);
   });
 
   test('TC_AUTH_03.04 - Veicolo: posti 0 o negativi, errore sul campo', async () => {
