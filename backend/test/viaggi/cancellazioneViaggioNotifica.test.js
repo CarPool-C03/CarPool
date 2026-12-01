@@ -43,14 +43,27 @@ describe('Notifiche di cancellazione viaggio', () => {
         [stato, passeggero.membroId, creata.body.id],
       );
     }
+    // La persistenza risolve la promessa dopo il commit della transazione.
+    let commitCompletato = false;
+    const cancella = PersistenzaService.cancellaViaggio.bind(PersistenzaService);
+    jest.spyOn(PersistenzaService, 'cancellaViaggio').mockImplementation(async (...argomenti) => {
+      const risultato = await cancella(...argomenti);
+      commitCompletato = risultato.esito === 'CANCELLATO';
+      return risultato;
+    });
+    const commitAlleNotifiche = [];
     const inviaNotifica = jest.spyOn(NotificaService, 'inviaNotificaCancellazione')
-      .mockReturnValue(true);
+      .mockImplementation(() => {
+        commitAlleNotifiche.push(commitCompletato);
+        return true;
+      });
 
     const risposta = await request(creaApp())
       .delete(`/api/viaggi/${creata.body.id}`)
       .set('Cookie', contesto.cookie);
 
     expect(risposta.status).toBe(204);
+    expect(commitAlleNotifiche).toEqual([true, true]);
     expect(inviaNotifica.mock.calls.map(([email]) => email).sort()).toEqual(
       passeggeri.slice(0, 2).map(({ passeggero }) => passeggero.email).sort(),
     );
