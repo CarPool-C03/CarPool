@@ -4,8 +4,15 @@ const PersistenzaService = require('../../src/subsystems/persistenza/Persistenza
 
 const PASSWORD = 'Password-di-test-47!';
 
-async function creaAccount({ tipoAccount = 'Membro', stato = 'Attivo' } = {}) {
+async function creaAccount({
+  tipoAccount = 'Membro',
+  stato = 'Attivo',
+  email,
+  nome = 'Utente',
+  cognome = 'Test',
+} = {}) {
   const suffisso = randomUUID();
+  const emailAccount = email ?? `utente-${suffisso}@test.local`;
   return PersistenzaService.transazione(async (tx) => {
     const [organizzazione] = await tx.query(
       'INSERT INTO "Organizzazione" ("denominazione") VALUES ($1) RETURNING id',
@@ -18,7 +25,7 @@ async function creaAccount({ tipoAccount = 'Membro', stato = 'Attivo' } = {}) {
     const [account] = await tx.query(
       'INSERT INTO "Account" ("email", "passwordHash", "tipoAccount", "stato") VALUES ($1, $2, $3, $4) RETURNING id',
       [
-        `utente-${suffisso}@test.local`,
+        emailAccount,
         await bcrypt.hash(PASSWORD, 4),
         tipoAccount,
         stato,
@@ -28,11 +35,11 @@ async function creaAccount({ tipoAccount = 'Membro', stato = 'Attivo' } = {}) {
     if (tipoAccount === 'Membro') {
       const [membro] = await tx.query(
         'INSERT INTO "Membro" ("nome", "cognome", "accountId", "organizzazioneId") VALUES ($1, $2, $3, $4) RETURNING id',
-        ['Utente', 'Test', account.id, organizzazione.id],
+        [nome, cognome, account.id, organizzazione.id],
       );
       membroId = membro.id;
     }
-    return { ...account, email: `utente-${suffisso}@test.local`, organizzazioneId: organizzazione.id, membroId };
+    return { ...account, email: emailAccount, organizzazioneId: organizzazione.id, membroId };
   });
 }
 
