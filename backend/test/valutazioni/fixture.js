@@ -2,11 +2,35 @@ const request = require('supertest');
 const { creaApp } = require('../../src/app');
 const PersistenzaService = require('../../src/subsystems/persistenza/PersistenzaService');
 const {
-  creaContesto,
+  creaContesto: creaContestoBase,
   creaRichiesta,
   creaViaggio,
+  aggiungiPasseggero,
+  fissaOrologio,
   pulisciContesto,
+  ripristinaOrologio,
 } = require('../richieste/fixture');
+const { PASSWORD } = require('../auth/fixture');
+
+async function creaContesto() {
+  fissaOrologio();
+  return creaContestoBase();
+}
+
+async function preparaSara(contesto) {
+  const sara = await aggiungiPasseggero(contesto);
+  await PersistenzaService.query(
+    'UPDATE "Membro" SET nome = $1, cognome = $2 WHERE id = $3',
+    ['Sara', 'Galli', sara.membroId],
+  );
+  const risposta = await request(creaApp()).post('/api/auth/login')
+    .send({ email: sara.email, password: PASSWORD });
+  return risposta.headers['set-cookie'][0].split(';')[0];
+}
+
+async function valutazioniRegistrate() {
+  return PersistenzaService.query('SELECT * FROM "Valutazione" ORDER BY id');
+}
 
 async function viaggioConPartecipante(contesto, {
   statoViaggio = 'Concluso',
@@ -36,13 +60,17 @@ async function aggiungiValutazione({ autoreId, valutatoId, viaggioId, punteggio,
 }
 
 async function pulisciValutazioni(contesto) {
-  if (contesto?.viaggiId.length) {
-    await PersistenzaService.query(
-      'DELETE FROM "Valutazione" WHERE "viaggioId" = ANY($1::integer[])',
-      [contesto.viaggiId],
-    );
+  try {
+    if (contesto?.viaggiId.length) {
+      await PersistenzaService.query(
+        'DELETE FROM "Valutazione" WHERE "viaggioId" = ANY($1::integer[])',
+        [contesto.viaggiId],
+      );
+    }
+    await pulisciContesto(contesto);
+  } finally {
+    ripristinaOrologio();
   }
-  await pulisciContesto(contesto);
 }
 
 module.exports = {
@@ -52,6 +80,8 @@ module.exports = {
   creaRichiesta,
   creaViaggio,
   pulisciValutazioni,
+  preparaSara,
   valuta,
+  valutazioniRegistrate,
   viaggioConPartecipante,
 };
