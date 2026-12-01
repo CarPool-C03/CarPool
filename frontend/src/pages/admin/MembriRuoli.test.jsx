@@ -13,12 +13,12 @@ describe('Membri e ruoli', () => {
   test('TC_ADM_04.06 - Ruolo MM: senza conferma non parte la richiesta', async () => {
     const membro = {
       id: 8,
-      nome: 'Luca',
-      cognome: 'Verdi',
-      email: 'luca@example.test',
+      nome: 'Sara',
+      cognome: 'Galli',
+      email: 'sara.galli@studenti.unisa.it',
       statoAccount: 'Attivo',
       ruoloMobilityManager: false,
-      organizzazione: { id: 2, denominazione: 'Partner' },
+      organizzazione: { id: 2, denominazione: 'Università degli Studi di Salerno' },
     };
     const fetchMock = vi.fn()
       .mockResolvedValueOnce({ status: 200, ok: true, json: () => Promise.resolve([membro]) })
@@ -39,13 +39,14 @@ describe('Membri e ruoli', () => {
       </FluentProvider>,
     );
     fireEvent.change(screen.getByRole('searchbox', { name: 'Cerca per e-mail' }), {
-      target: { value: 'luca' },
+      target: { value: 'sara.galli' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Cerca' }));
     const assegna = await screen.findByRole('button', { name: 'Assegna Mobility Manager' });
 
     fireEvent.click(assegna);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Ruolo Mobility Manager: No')).toBeInTheDocument();
     fireEvent.click(assegna);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));

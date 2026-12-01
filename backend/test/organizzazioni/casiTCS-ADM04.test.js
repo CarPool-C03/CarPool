@@ -10,9 +10,28 @@ async function login(email) {
   return risposta.headers['set-cookie'][0].split(';')[0];
 }
 
-async function membroConEmail(email, stato = 'Attivo') {
+async function creaOrganizzazioneUnisa() {
+  const [organizzazione] = await PersistenzaService.query(
+    'INSERT INTO "Organizzazione" ("denominazione") VALUES ($1) RETURNING id',
+    ['Università degli Studi di Salerno'],
+  );
+  await PersistenzaService.query(
+    'INSERT INTO "DominioEmail" ("dominio", "organizzazioneId") VALUES ($1, $2)',
+    ['studenti.unisa.it', organizzazione.id],
+  );
+  return organizzazione;
+}
+
+async function membroConEmail(email, stato = 'Attivo', opzioni = {}) {
   const account = await creaAccount({ stato });
+  const { nome = 'Utente', cognome = 'Test', organizzazioneId } = opzioni;
   await PersistenzaService.query('UPDATE "Account" SET email = $1 WHERE id = $2', [email, account.id]);
+  await PersistenzaService.query(
+    `UPDATE "Membro" SET nome = $1, cognome = $2,
+       "organizzazioneId" = COALESCE($3, "organizzazioneId")
+     WHERE id = $4`,
+    [nome, cognome, organizzazioneId ?? null, account.membroId],
+  );
   return { ...account, email };
 }
 
@@ -29,18 +48,25 @@ describe('UC_ADM_04 - casi TCS', () => {
   let admin;
   let cookie;
   let dominio;
+  let unisa;
   const membri = [];
   const app = () => request(creaApp());
 
   beforeEach(async () => {
     admin = await creaAccount({ tipoAccount: 'Amministratore' });
     cookie = await login(admin.email);
+    unisa = await creaOrganizzazioneUnisa();
     dominio = `${randomUUID().slice(0, 8)}.studenti.example`;
   });
 
   afterEach(async () => {
     for (const m of membri.splice(0)) await eliminaAccount(m);
     await eliminaAccount(admin);
+    if (unisa) {
+      await PersistenzaService.query('DELETE FROM "DominioEmail" WHERE "organizzazioneId" = $1', [unisa.id]);
+      await PersistenzaService.query('DELETE FROM "Organizzazione" WHERE id = $1', [unisa.id]);
+      unisa = null;
+    }
   });
 
   afterAll(async () => {
@@ -60,15 +86,49 @@ describe('UC_ADM_04 - casi TCS', () => {
   });
 
   test('TC_ADM_04.03 - più Membri: tutti e soli i corrispondenti con stato, ruolo e organizzazione', async () => {
-    membri.push(await membroConEmail(`sara.galli@${dominio}`));
-    membri.push(await membroConEmail(`paolo.neri@${dominio}`));
-    const risposta = await app().get('/api/membri').query({ email: dominio }).set('Cookie', cookie);
-    expect(risposta.status).toBe(200);
-    expect(risposta.body.map((m) => m.email)).toEqual([`paolo.neri@${dominio}`, `sara.galli@${dominio}`]);
-    for (const m of risposta.body) {
-      expect(m).toMatchObject({ statoAccount: 'Attivo', ruoloMobilityManager: false });
-      expect(m.organizzazione).toEqual(expect.objectContaining({ denominazione: expect.any(String) }));
+    const membriUnisa = [
+      { nome: 'Luca', cognome: 'Verdi', email: 'luca.verdi@studenti.unisa.it', ruolo: false },
+      { nome: 'Anna', cognome: 'Bianchi', email: 'anna.bianchi@studenti.unisa.it', ruolo: false },
+      { nome: 'Marco', cognome: 'Russo', email: 'marco.russo@studenti.unisa.it', ruolo: false },
+      { nome: 'Sara', cognome: 'Galli', email: 'sara.galli@studenti.unisa.it', ruolo: false },
+      { nome: 'Paolo', cognome: 'Neri', email: 'paolo.neri@studenti.unisa.it', ruolo: true },
+    ];
+    for (const membro of membriUnisa) {
+      const account = await membroConEmail(membro.email, 'Attivo', {
+        nome: membro.nome,
+        cognome: membro.cognome,
+        organizzazioneId: unisa.id,
+      });
+      if (membro.ruolo) {
+        await PersistenzaService.query(
+          'UPDATE "Membro" SET "ruoloMobilityManager" = TRUE WHERE id = $1',
+          [account.membroId],
+        );
+      }
+      membri.push(account);
     }
+
+    const risposta = await app()
+      .get('/api/membri')
+      .query({ email: 'studenti.unisa.it' })
+      .set('Cookie', cookie);
+
+    expect(risposta.status).toBe(200);
+    expect(risposta.body).toHaveLength(5);
+    expect(risposta.body.map(({ email }) => email).sort())
+      .toEqual(membriUnisa.map(({ email }) => email).sort());
+    for (const membro of risposta.body) {
+      expect(membro).toMatchObject({
+        statoAccount: 'Attivo',
+        organizzazione: { id: unisa.id, denominazione: 'Università degli Studi di Salerno' },
+      });
+    }
+    expect(
+      risposta.body
+        .filter(({ ruoloMobilityManager }) => ruoloMobilityManager)
+        .map(({ email }) => email),
+    ).toEqual(['paolo.neri@studenti.unisa.it']);
+    expect(risposta.body).not.toContainEqual(expect.objectContaining({ email: admin.email }));
   });
 
   test('TC_ADM_04.04 - account In attesa di verifica: ACCOUNT_NON_ATTIVO, ruolo non assegnato', async () => {
