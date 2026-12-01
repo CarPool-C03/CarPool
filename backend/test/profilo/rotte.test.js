@@ -21,7 +21,7 @@ describe('API profilo e veicolo', () => {
   let cookieMembro;
 
   beforeEach(async () => {
-    membro = await creaAccount();
+    membro = await creaAccount({ nome: 'Anna', cognome: 'Bianchi' });
     cookieMembro = await login(membro);
   });
 
@@ -171,12 +171,21 @@ describe('API profilo e veicolo', () => {
   });
 
   test('TC_AUTH_03.06 - Profilo: veicolo assente restituito come null', async () => {
+    const queryOrganizzazione = 'SELECT id, denominazione FROM "Organizzazione" WHERE id = $1';
+    const [organizzazione] = await PersistenzaService.query(queryOrganizzazione, [membro.organizzazioneId]);
     const risposta = await request(creaApp())
       .get('/api/profilo')
       .set('Cookie', cookieMembro);
 
     expect(risposta.status).toBe(200);
-    expect(risposta.body.veicolo).toBeNull();
-    expect(risposta.body.valutazioneMedia).toBeNull();
+    expect(risposta.body).toEqual({
+      nome: 'Anna',
+      cognome: 'Bianchi',
+      email: membro.email,
+      organizzazione,
+      ruoloMobilityManager: false,
+      veicolo: null,
+      valutazioneMedia: null,
+    });
   });
 });
