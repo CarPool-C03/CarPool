@@ -1,6 +1,7 @@
 const { randomUUID } = require('node:crypto');
 const request = require('supertest');
 const { creaApp } = require('../../src/app');
+const NotificaService = require('../../src/subsystems/notifiche/NotificaService');
 const PersistenzaService = require('../../src/subsystems/persistenza/PersistenzaService');
 const {
   aggiungiAccount,
@@ -22,6 +23,7 @@ describe('Transazione di cancellazione del viaggio', () => {
   });
 
   afterEach(async () => {
+    jest.restoreAllMocks();
     await pulisciContesto(contesto);
     ripristinaOrologio();
   });
@@ -47,11 +49,12 @@ describe('Transazione di cancellazione del viaggio', () => {
          RETURN NEW;
        END $$`,
     );
-    await PersistenzaService.query(
-      `CREATE TRIGGER "${trigger}" BEFORE UPDATE OF stato ON "Viaggio"
-       FOR EACH ROW EXECUTE FUNCTION "${funzione}"()`,
-    );
     try {
+      await PersistenzaService.query(
+        `CREATE TRIGGER "${trigger}" AFTER UPDATE OF stato ON "Viaggio"
+         FOR EACH ROW EXECUTE FUNCTION "${funzione}"()`,
+      );
+      const notifica = jest.spyOn(NotificaService, 'inviaNotificaCancellazione').mockReturnValue(true);
       const risposta = await request(creaApp())
         .delete(`/api/viaggi/${creata.body.id}`)
         .set('Cookie', contesto.cookie);
@@ -67,8 +70,9 @@ describe('Transazione di cancellazione del viaggio', () => {
       expect(risposta.status).toBe(500);
       expect(viaggio.stato).toBe('Attivo');
       expect(richiestaSalvata.stato).toBe('InAttesa');
+      expect(notifica).not.toHaveBeenCalled();
     } finally {
-      await PersistenzaService.query(`DROP TRIGGER "${trigger}" ON "Viaggio"`);
+      await PersistenzaService.query(`DROP TRIGGER IF EXISTS "${trigger}" ON "Viaggio"`);
       await PersistenzaService.query(`DROP FUNCTION "${funzione}"()`);
     }
   });
