@@ -90,10 +90,15 @@ describe('Cancellazione dei viaggi', () => {
     const passeggero = await aggiungiAccount(contesto);
     await allineaOrganizzazione(passeggero, contesto.conducente.organizzazioneId);
     contesto.passeggero = passeggero;
+    const filtri = { orarioMinimo: '07:00' };
+    const prima = await cerca(contesto, filtri);
+    expect(prima.status).toBe(200);
+    expect(prima.body.viaggi.map(({ id }) => id)).toEqual([creata.body.id]);
+
     const risposta = await request(creaApp())
       .delete(`/api/viaggi/${creata.body.id}`)
       .set('Cookie', contesto.cookie);
-    const risultati = await cerca(contesto);
+    const risultati = await cerca(contesto, filtri);
     const [viaggio] = await PersistenzaService.query(
       'SELECT stato FROM "Viaggio" WHERE id = $1',
       [creata.body.id],
