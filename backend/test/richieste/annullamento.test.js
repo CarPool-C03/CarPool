@@ -80,6 +80,7 @@ describe('Richieste di prenotazione: annullamento', () => {
       .set('Cookie', contesto.cookieAltroPasseggero);
 
     expect(risposta.status).toBe(403);
+    expect(risposta.body.errore.codice).toBe('NON_AUTORIZZATO');
     const [persistita] = await PersistenzaService.query(
       'SELECT stato FROM "RichiestaPrenotazione" WHERE id = $1',
       [richiestaId],
@@ -102,6 +103,11 @@ describe('Richieste di prenotazione: annullamento', () => {
         .set('Cookie', contesto.cookie);
       expect(risposta.status).toBe(409);
       expect(risposta.body.errore.codice).toBe('RICHIESTA_NON_ANNULLABILE');
+      const [persistita] = await PersistenzaService.query(
+        'SELECT stato FROM "RichiestaPrenotazione" WHERE id = $1',
+        [richiestaId],
+      );
+      expect(persistita.stato).toBe(stato);
     }
   });
 });
