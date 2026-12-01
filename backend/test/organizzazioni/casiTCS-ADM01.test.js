@@ -128,6 +128,7 @@ describe('UC_ADM_01 - casi TCS', () => {
     };
     const creata = await OrganizzazioneService.registraOrganizzazione(dati);
     create.push(creata.id);
+    expect(creata.attiva).toBe(true);
     expect(creata.sedi).toHaveLength(2);
     expect(creata.domini).toEqual([base, `lab.${base}`]);
   });
