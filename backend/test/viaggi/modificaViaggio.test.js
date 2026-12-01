@@ -46,8 +46,8 @@ describe('Modifica dei viaggi', () => {
     ripristinaOrologio();
   });
 
-  async function inserisciRichiesta(viaggioId, stato) {
-    const passeggero = await aggiungiAccount(contesto);
+  async function inserisciRichiesta(viaggioId, stato, opzioni) {
+    const passeggero = await aggiungiAccount(contesto, opzioni);
     await allineaOrganizzazione(passeggero, contesto.conducente.organizzazioneId);
     const [richiesta] = await PersistenzaService.query(
       `INSERT INTO "RichiestaPrenotazione" (stato, "passeggeroId", "viaggioId")
@@ -59,22 +59,34 @@ describe('Modifica dei viaggi', () => {
 
   test('TC_TRIP_04.04 - Modifica: invia RF_TRIP_18 solo alle richieste InAttesa dopo il salvataggio', async () => {
     const creata = await pubblica(contesto, datiViaggio(contesto.sede.id));
-    await inserisciRichiesta(creata.body.id, 'InAttesa');
+    const { email } = await inserisciRichiesta(creata.body.id, 'InAttesa', { nome: 'Anna' });
     await inserisciRichiesta(creata.body.id, 'Rifiutata');
-    const nuovaPartenza = 'Salerno, Via Roma';
-    const notificaModifica = jest.spyOn(NotificaService, 'inviaNotificaModifica').mockReturnValue(true);
-
+    const dataOraPartenza = '2026-12-03T08:30:00+01:00';
+    const attesa = new Date(dataOraPartenza).toISOString();
+    let salvato = false;
+    let salvatoAllaNotifica;
+    const salva = PersistenzaService.modificaViaggio.bind(PersistenzaService);
+    jest.spyOn(PersistenzaService, 'modificaViaggio').mockImplementation(async (...argomenti) => {
+      const risultato = await salva(...argomenti);
+      salvato = risultato.esito === 'AGGIORNATO';
+      return risultato;
+    });
+    const notificaModifica = jest.spyOn(NotificaService, 'inviaNotificaModifica')
+      .mockImplementation(() => { salvatoAllaNotifica = salvato; return true; });
     const risposta = await request(creaApp())
       .put(`/api/viaggi/${creata.body.id}`)
       .set('Cookie', contesto.cookie)
-      .send(datiViaggio(contesto.sede.id, { puntoPartenza: nuovaPartenza }));
+      .send(datiViaggio(contesto.sede.id, { dataOraPartenza }));
 
     expect(risposta.status).toBe(200);
-    expect(risposta.body.puntoPartenza).toBe(nuovaPartenza);
+    expect(new Date(risposta.body.dataOraPartenza).toISOString()).toBe(attesa);
     expect(notificaModifica).toHaveBeenCalledTimes(1);
-    expect(notificaModifica.mock.calls[0][1]).toMatchObject({
-      puntoPartenza: nuovaPartenza,
-    });
+    expect(notificaModifica).toHaveBeenCalledWith(email, expect.objectContaining({
+      nomePasseggero: 'Anna Test',
+      puntoPartenza: creata.body.puntoPartenza,
+    }));
+    expect(new Date(notificaModifica.mock.calls[0][1].dataOraPartenza).toISOString()).toBe(attesa);
+    expect(salvatoAllaNotifica).toBe(true);
   });
 
   test('TC_TRIP_04.05 - Modifica: rifiutata se ci sono richieste Accettate', async () => {
