@@ -58,15 +58,20 @@ describe('Notifiche di cancellazione viaggio', () => {
 
   test('TC_TRIP_04.17 - Cancellazione: il fallimento notifica non annulla il commit', async () => {
     const creata = await pubblica(contesto, datiViaggio(contesto.sede.id));
-    const passeggero = await aggiungiAccount(contesto);
-    await allineaOrganizzazione(passeggero, contesto.conducente.organizzazioneId);
-    await PersistenzaService.query(
-      `INSERT INTO "RichiestaPrenotazione" (stato, "passeggeroId", "viaggioId")
-       VALUES ('InAttesa', $1, $2)`,
-      [passeggero.membroId, creata.body.id],
-    );
+    expect(creata.status).toBe(201);
+    const destinatari = [];
+    for (const stato of ['InAttesa', 'Accettata']) {
+      const passeggero = await aggiungiAccount(contesto);
+      await allineaOrganizzazione(passeggero, contesto.conducente.organizzazioneId);
+      destinatari.push(passeggero.email);
+      await PersistenzaService.query(
+        `INSERT INTO "RichiestaPrenotazione" (stato, "passeggeroId", "viaggioId")
+         VALUES ($1, $2, $3)`,
+        [stato, passeggero.membroId, creata.body.id],
+      );
+    }
     const erroreLog = jest.spyOn(LogService, 'registraErrore');
-    jest.spyOn(ConsoleEmailAdapter.prototype, 'invia').mockReturnValue(false);
+    const inviaEmail = jest.spyOn(ConsoleEmailAdapter.prototype, 'invia').mockReturnValue(false);
 
     const risposta = await request(creaApp())
       .delete(`/api/viaggi/${creata.body.id}`)
@@ -78,6 +83,13 @@ describe('Notifiche di cancellazione viaggio', () => {
 
     expect(risposta.status).toBe(204);
     expect(viaggio.stato).toBe('Cancellato');
+    const richieste = await PersistenzaService.query(
+      'SELECT stato FROM "RichiestaPrenotazione" WHERE "viaggioId" = $1',
+      [creata.body.id],
+    );
+    expect(richieste.map(({ stato }) => stato)).toEqual(['Annullata', 'Annullata']);
+    expect(inviaEmail.mock.calls.map(([messaggio]) => messaggio.destinatario).sort())
+      .toEqual(destinatari.sort());
     expect(erroreLog).toHaveBeenCalledWith(expect.objectContaining({
       codice: 'INVIO_EMAIL_FALLITO',
       sottosistema: 'notifiche',
