@@ -2,6 +2,7 @@
 // Il file esporta provider e hook insieme: la regola di Fast Refresh non si applica.
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ErroreApi, richiesta, urlApi } from '../api/client.js';
 
 const UtenteContext = createContext(null);
@@ -78,8 +79,11 @@ export function UtenteProvider({ utenteIniziale, children }) {
 
   const esci = useCallback(async () => {
     await richiesta('/api/auth/logout', { metodo: 'POST' });
-    setUtente(null);
-    setErrore(null);
+    // Completa anche il redirect della guardia prima della navigazione del menu.
+    flushSync(() => {
+      setUtente(null);
+      setErrore(null);
+    });
   }, []);
 
   if (errore) {
