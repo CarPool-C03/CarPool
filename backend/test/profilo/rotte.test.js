@@ -171,6 +171,11 @@ describe('API profilo e veicolo', () => {
 
       expect(risposta.status).toBe(400);
       expect(risposta.body.errori).toContainEqual(expect.objectContaining({ campo }));
+      const veicoli = await PersistenzaService.query(
+        'SELECT id FROM "Veicolo" WHERE "membroId" = $1',
+        [membro.membroId],
+      );
+      expect(veicoli).toHaveLength(0);
     }
   });
 
