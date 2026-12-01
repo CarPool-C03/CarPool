@@ -2,7 +2,7 @@ const request = require('supertest');
 const {
   DATI_VALIDI,
   EMAIL,
-  PASSWORD,
+  NotificaService,
   PersistenzaService,
   accountConOrganizzazione,
   creaApp,
@@ -26,13 +26,20 @@ afterEach(async () => {
 });
 
 test('TC_AUTH_01.06 - registrazione, verifica e login: account Attivo autenticabile', async () => {
+  const password = 'Carpool1';
   const app = request.agent(creaApp());
   const registrazione = await app
     .post('/api/account/registrazione')
-    .send(DATI_VALIDI);
+    .send({ ...DATI_VALIDI, nome: 'A'.repeat(100), password });
 
   expect(registrazione.status).toBe(201);
   expect((await accountConOrganizzazione(EMAIL)).stato).toBe('InAttesaDiVerifica');
+
+  expect(NotificaService.inviaLinkVerifica).toHaveBeenCalledTimes(1);
+  expect(NotificaService.inviaLinkVerifica).toHaveBeenCalledWith(
+    EMAIL,
+    expect.stringContaining('token='),
+  );
 
   const verifica = await app
     .post('/api/account/verifica')
@@ -46,7 +53,7 @@ test('TC_AUTH_01.06 - registrazione, verifica e login: account Attivo autenticab
 
   const login = await app
     .post('/api/auth/login')
-    .send({ email: EMAIL, password: PASSWORD });
+    .send({ email: EMAIL, password });
 
   expect(login.status).toBe(200);
   expect(login.body).toMatchObject({
