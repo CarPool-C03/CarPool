@@ -37,26 +37,66 @@ describe('API profilo e veicolo', () => {
     await PersistenzaService.chiudi();
   });
 
-  test('TC_AUTH_03.01 - Profilo: restituisce membro, organizzazione e veicolo', async () => {
-    const [organizzazione] = await PersistenzaService.query(
-      'SELECT id, denominazione FROM "Organizzazione" WHERE id = $1',
-      [membro.organizzazioneId],
-    );
-    const veicolo = await PersistenzaService.inserisciVeicolo(membro.membroId, datiVeicolo);
-    const risposta = await request(creaApp())
-      .get('/api/profilo')
-      .set('Cookie', cookieMembro);
+  test('TC_AUTH_03.01 - Profilo: restituisce membro, organizzazione, veicolo e media', async () => {
+    const autoreUno = await creaAccount();
+    const autoreDue = await creaAccount();
+    let sedeId;
+    let viaggioId;
+    try {
+      await PersistenzaService.query(
+        'UPDATE "Membro" SET nome = $1, cognome = $2 WHERE id = $3',
+        ['Luca', 'Verdi', membro.membroId],
+      );
+      const [organizzazione] = await PersistenzaService.query(
+        'UPDATE "Organizzazione" SET denominazione = $1 WHERE id = $2 RETURNING id, denominazione',
+        ['Università degli Studi di Salerno', membro.organizzazioneId],
+      );
+      const veicolo = await PersistenzaService.inserisciVeicolo(membro.membroId, datiVeicolo);
+      const [sede] = await PersistenzaService.query(
+        `INSERT INTO "Sede" (nome, indirizzo, "organizzazioneId")
+         VALUES ('Sede test profilo', 'Via di prova, 1', $1) RETURNING id`,
+        [membro.organizzazioneId],
+      );
+      sedeId = sede.id;
+      const [viaggio] = await PersistenzaService.query(
+        `INSERT INTO "Viaggio" ("dataOraPartenza", "puntoPartenza", "postiOfferti", "conducenteId", "sedeId")
+         VALUES ('2026-12-03T08:00:00Z', 'Salerno', 2, $1, $2) RETURNING id`,
+        [autoreUno.membroId, sedeId],
+      );
+      viaggioId = viaggio.id;
+      await PersistenzaService.query(
+        `INSERT INTO "Valutazione" (punteggio, "autoreId", "valutatoId", "viaggioId")
+         VALUES (4, $1, $2, $3), (5, $4, $2, $3)`,
+        [autoreUno.membroId, membro.membroId, viaggioId, autoreDue.membroId],
+      );
+      const risposta = await request(creaApp())
+        .get('/api/profilo')
+        .set('Cookie', cookieMembro);
 
-    expect(risposta.status).toBe(200);
-    expect(risposta.body).toEqual({
-      nome: 'Utente',
-      cognome: 'Test',
-      email: membro.email,
-      organizzazione,
-      ruoloMobilityManager: false,
-      veicolo,
-      valutazioneMedia: null,
-    });
+      expect(risposta.status).toBe(200);
+      expect(risposta.body).toEqual({
+        nome: 'Luca',
+        cognome: 'Verdi',
+        email: membro.email,
+        organizzazione,
+        ruoloMobilityManager: false,
+        veicolo,
+        valutazioneMedia: 4.5,
+      });
+    } finally {
+      if (viaggioId) {
+        await PersistenzaService.query(
+          'DELETE FROM "Valutazione" WHERE "viaggioId" = $1',
+          [viaggioId],
+        );
+        await PersistenzaService.query('DELETE FROM "Viaggio" WHERE id = $1', [viaggioId]);
+      }
+      if (sedeId) {
+        await PersistenzaService.query('DELETE FROM "Sede" WHERE id = $1', [sedeId]);
+      }
+      await eliminaAccount(autoreDue);
+      await eliminaAccount(autoreUno);
+    }
   });
 
   test('TC_AUTH_03.02 - Veicolo: salvato e presente nel profilo', async () => {
@@ -138,49 +178,5 @@ describe('API profilo e veicolo', () => {
     expect(risposta.status).toBe(200);
     expect(risposta.body.veicolo).toBeNull();
     expect(risposta.body.valutazioneMedia).toBeNull();
-  });
-
-  test('Profilo: media valutazioni calcolata da ComunitaService', async () => {
-    const autoreUno = await creaAccount();
-    const autoreDue = await creaAccount();
-    let sedeId;
-    let viaggioId;
-    try {
-      const [sede] = await PersistenzaService.query(
-        `INSERT INTO "Sede" (nome, indirizzo, "organizzazioneId")
-         VALUES ('Sede test profilo', 'Via di prova, 1', $1) RETURNING id`,
-        [membro.organizzazioneId],
-      );
-      sedeId = sede.id;
-      const [viaggio] = await PersistenzaService.query(
-        `INSERT INTO "Viaggio" ("dataOraPartenza", "puntoPartenza", "postiOfferti", "conducenteId", "sedeId")
-         VALUES ('2026-12-03T08:00:00Z', 'Salerno', 2, $1, $2) RETURNING id`,
-        [autoreUno.membroId, sedeId],
-      );
-      viaggioId = viaggio.id;
-      await PersistenzaService.query(
-        `INSERT INTO "Valutazione" (punteggio, "autoreId", "valutatoId", "viaggioId")
-         VALUES (4, $1, $2, $3), (5, $4, $2, $3)`,
-        [autoreUno.membroId, membro.membroId, viaggioId, autoreDue.membroId],
-      );
-      const risposta = await request(creaApp())
-        .get('/api/profilo')
-        .set('Cookie', cookieMembro);
-
-      expect(risposta.body.valutazioneMedia).toBe(4.5);
-    } finally {
-      if (viaggioId) {
-        await PersistenzaService.query(
-          'DELETE FROM "Valutazione" WHERE "viaggioId" = $1',
-          [viaggioId],
-        );
-        await PersistenzaService.query('DELETE FROM "Viaggio" WHERE id = $1', [viaggioId]);
-      }
-      if (sedeId) {
-        await PersistenzaService.query('DELETE FROM "Sede" WHERE id = $1', [sedeId]);
-      }
-      await eliminaAccount(autoreDue);
-      await eliminaAccount(autoreUno);
-    }
   });
 });
