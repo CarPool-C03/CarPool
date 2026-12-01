@@ -83,4 +83,15 @@ describe('Ricerca', () => {
       '/api/viaggi/ricerca?zona=Salerno&sedeId=1&data=2026-12-03&orarioMinimo=08%3A00',
     );
   });
+
+  test('TC_TRIP_02.04 - mostra il messaggio quando la ricerca non restituisce viaggi attivi', async () => {
+    richiesta.mockResolvedValueOnce([{ id: 1, nome: 'Campus di Fisciano' }]);
+    richiesta.mockResolvedValueOnce({ viaggi: [] });
+
+    mostraRicerca();
+
+    expect(await screen.findByText('Nessun viaggio disponibile per i filtri inseriti'))
+      .toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Dettaglio viaggio' })).not.toBeInTheDocument();
+  });
 });
