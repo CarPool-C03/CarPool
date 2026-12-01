@@ -50,6 +50,20 @@ describe('Cancellazione dei viaggi', () => {
     await inserisciRichiesta(creata.body.id, 'Accettata');
     await inserisciRichiesta(creata.body.id, 'Rifiutata');
 
+    // La persistenza risolve la promessa dopo il commit della transazione.
+    let commitCompletato = false;
+    const cancella = PersistenzaService.cancellaViaggio.bind(PersistenzaService);
+    jest.spyOn(PersistenzaService, 'cancellaViaggio').mockImplementation(async (...argomenti) => {
+      const risultato = await cancella(...argomenti);
+      commitCompletato = risultato.esito === 'CANCELLATO';
+      return risultato;
+    });
+    const commitAlleNotifiche = [];
+    notificaCancellazione.mockImplementation(() => {
+      commitAlleNotifiche.push(commitCompletato);
+      return true;
+    });
+
     const risposta = await request(creaApp())
       .delete(`/api/viaggi/${creata.body.id}`)
       .set('Cookie', contesto.cookie);
@@ -68,6 +82,7 @@ describe('Cancellazione dei viaggi', () => {
       'Annullata', 'Annullata', 'Rifiutata',
     ]);
     expect(notificaCancellazione).toHaveBeenCalledTimes(2);
+    expect(commitAlleNotifiche).toEqual([true, true]);
   });
 
   test('TC_TRIP_04.13 - Cancellazione: il viaggio cancellato non compare nella ricerca', async () => {
