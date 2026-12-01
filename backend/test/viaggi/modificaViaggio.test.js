@@ -79,20 +79,20 @@ describe('Modifica dei viaggi', () => {
 
   test('TC_TRIP_04.05 - Modifica: rifiutata se ci sono richieste Accettate', async () => {
     const creata = await pubblica(contesto, datiViaggio(contesto.sede.id));
+    expect(creata.status).toBe(201);
     await inserisciRichiesta(creata.body.id, 'Accettata');
-
     const risposta = await request(creaApp())
       .put(`/api/viaggi/${creata.body.id}`)
       .set('Cookie', contesto.cookie)
-      .send(datiViaggio(contesto.sede.id, { puntoPartenza: 'Dato non salvato' }));
+      .send(datiViaggio(contesto.sede.id, { dataOraPartenza: '2026-12-03T08:30:00+01:00' }));
 
     expect(risposta.status).toBe(409);
     expect(risposta.body.errore.codice).toBe('VIAGGIO_CON_PRENOTAZIONI_ACCETTATE');
     const [salvato] = await PersistenzaService.query(
-      'SELECT "puntoPartenza" FROM "Viaggio" WHERE id = $1',
+      'SELECT "dataOraPartenza" FROM "Viaggio" WHERE id = $1',
       [creata.body.id],
     );
-    expect(salvato.puntoPartenza).toBe(datiViaggio(contesto.sede.id).puntoPartenza);
+    expect(new Date(salvato.dataOraPartenza)).toEqual(new Date(creata.body.dataOraPartenza));
   });
 
   test('TC_TRIP_04.06 - Modifica: rifiutata per un viaggio non Attivo', async () => {
