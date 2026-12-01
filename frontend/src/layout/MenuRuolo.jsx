@@ -101,7 +101,7 @@ export default function MenuRuolo() {
     setErroreLogout('');
     try {
       await esci();
-      navigate('/');
+      navigate('/', { replace: true });
     } catch (errore) {
       setErroreLogout(errore.message);
     }
