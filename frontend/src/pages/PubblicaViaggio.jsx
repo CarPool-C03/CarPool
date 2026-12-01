@@ -9,6 +9,7 @@ import {
   Text,
   Title1,
   makeStyles,
+  tokens,
   Field,
 } from '@fluentui/react-components';
 import { useEffect, useState } from 'react';
@@ -23,6 +24,11 @@ const useStyles = makeStyles({
   ora: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 'var(--spazio-3, 1rem)' },
   erroreOra: { gridColumn: '1 / -1' },
   posti: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-1, 0.5rem)' },
+  veicolo: {
+    height: 'auto', minHeight: '20px', maxWidth: '100%',
+    whiteSpace: 'normal', overflowWrap: 'anywhere', paddingBlock: '4px',
+    borderRadius: tokens.borderRadiusMedium,
+  },
   azioni: { gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', gap: 'var(--spazio-2, 0.75rem)', alignItems: 'center' },
 });
 
@@ -113,7 +119,7 @@ export default function PubblicaViaggio() {
       <Title1 as="h1">Pubblica un viaggio</Title1>
       <Card className={styles.scheda}>
         <Text weight="semibold">Nuovo annuncio</Text>
-        <Badge appearance="tint">
+        <Badge appearance="tint" className={styles.veicolo}>
           Veicolo: {profilo?.veicolo?.modello} · {pubblicazione?.postiMassimi} posti passeggeri
         </Badge>
         <form className={styles.modulo} onSubmit={invia} noValidate>
