@@ -80,6 +80,7 @@ describe('Richieste di prenotazione: annullamento', () => {
       .set('Cookie', contesto.cookieAltroPasseggero);
 
     expect(risposta.status).toBe(403);
+    expect(risposta.body.errore.codice).toBe('NON_AUTORIZZATO');
     const [persistita] = await PersistenzaService.query(
       'SELECT stato FROM "RichiestaPrenotazione" WHERE id = $1',
       [richiestaId],
