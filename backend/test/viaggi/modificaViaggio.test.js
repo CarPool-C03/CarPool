@@ -1,8 +1,11 @@
+const { randomUUID } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const request = require('supertest');
 const { creaApp } = require('../../src/app');
 const PersistenzaService = require('../../src/subsystems/persistenza/PersistenzaService');
+const ConsoleEmailAdapter = require('../../src/subsystems/notifiche/ConsoleEmailAdapter');
 const NotificaService = require('../../src/subsystems/notifiche/NotificaService');
-const LogService = require('../../src/subsystems/logging/LogService');
 const {
   aggiungiAccount,
   aggiungiVeicolo,
@@ -15,14 +18,26 @@ const {
   ripristinaOrologio,
 } = require('./fixture');
 
+async function attendiRigaInvioFallito(percorsoLog, motivo) {
+  const scadenza = performance.now() + 2000;
+  while (performance.now() < scadenza) {
+    if (fs.existsSync(percorsoLog)) {
+      const righe = fs.readFileSync(percorsoLog, 'utf8').split('\n');
+      righe.pop();
+      const riga = righe.find((testo) => testo.includes(motivo));
+      if (riga) return JSON.parse(riga);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`Riga di log non trovata per ${motivo}`);
+}
+
 describe('Modifica dei viaggi', () => {
   let contesto;
-  let notificaModifica;
 
   beforeEach(async () => {
     fissaOrologio();
     contesto = await creaContesto({ veicolo: true });
-    notificaModifica = jest.spyOn(NotificaService, 'inviaNotificaModifica').mockReturnValue(true);
   });
 
   afterEach(async () => {
@@ -39,7 +54,7 @@ describe('Modifica dei viaggi', () => {
        VALUES ($1, $2, $3) RETURNING id`,
       [stato, passeggero.membroId, viaggioId],
     );
-    return { id: richiesta.id, passeggeroId: passeggero.membroId };
+    return { id: richiesta.id, passeggeroId: passeggero.membroId, email: passeggero.email };
   }
 
   test('TC_TRIP_04.04 - Modifica: invia RF_TRIP_18 solo alle richieste InAttesa dopo il salvataggio', async () => {
@@ -47,6 +62,7 @@ describe('Modifica dei viaggi', () => {
     await inserisciRichiesta(creata.body.id, 'InAttesa');
     await inserisciRichiesta(creata.body.id, 'Rifiutata');
     const nuovaPartenza = 'Salerno, Via Roma';
+    const notificaModifica = jest.spyOn(NotificaService, 'inviaNotificaModifica').mockReturnValue(true);
 
     const risposta = await request(creaApp())
       .put(`/api/viaggi/${creata.body.id}`)
@@ -123,7 +139,9 @@ describe('Modifica dei viaggi', () => {
       .set('Cookie', altro.cookie);
 
     expect(modifica.status).toBe(403);
+    expect(modifica.body.errore.codice).toBe('NON_AUTORIZZATO');
     expect(cancellazione.status).toBe(403);
+    expect(cancellazione.body.errore.codice).toBe('NON_AUTORIZZATO');
     const [viaggioSalvato] = await PersistenzaService.query(
       'SELECT stato, "puntoPartenza" FROM "Viaggio" WHERE id = $1',
       [creata.body.id],
@@ -141,20 +159,30 @@ describe('Modifica dei viaggi', () => {
 
   test('TC_TRIP_04.15 - Modifica: invio fallito non annulla il salvataggio e viene registrato', async () => {
     const creata = await pubblica(contesto, datiViaggio(contesto.sede.id));
-    await inserisciRichiesta(creata.body.id, 'InAttesa');
-    const erroreLog = jest.spyOn(LogService, 'registraErrore');
-    notificaModifica.mockImplementation(() => { throw new Error('provider non disponibile'); });
+    const { email } = await inserisciRichiesta(creata.body.id, 'InAttesa');
+    const dataOraPartenza = '2026-12-03T08:30:00+01:00';
+    const partenzaAttesa = new Date(dataOraPartenza).toISOString();
+    const motivo = `invio rifiutato (${randomUUID()}) al destinatario`;
+    const inviaEmail = jest.spyOn(ConsoleEmailAdapter.prototype, 'invia')
+      .mockRejectedValue(new Error(`${motivo} ${email}`));
 
     const risposta = await request(creaApp())
       .put(`/api/viaggi/${creata.body.id}`)
       .set('Cookie', contesto.cookie)
-      .send(datiViaggio(contesto.sede.id, { puntoPartenza: 'Via aggiornata' }));
+      .send(datiViaggio(contesto.sede.id, { dataOraPartenza }));
 
     expect(risposta.status).toBe(200);
-    expect(risposta.body.puntoPartenza).toBe('Via aggiornata');
-    expect(erroreLog).toHaveBeenCalledWith(expect.objectContaining({
-      codice: 'ERRORE_INTERNO',
-      sottosistema: 'viaggiPrenotazioni',
-    }));
+    expect(new Date(risposta.body.dataOraPartenza).toISOString()).toBe(partenzaAttesa);
+    const [viaggioSalvato] = await PersistenzaService.query(
+      'SELECT "dataOraPartenza" FROM "Viaggio" WHERE id = $1',
+      [creata.body.id],
+    );
+    expect(new Date(viaggioSalvato.dataOraPartenza).toISOString()).toBe(partenzaAttesa);
+    expect(inviaEmail).toHaveBeenCalledWith(expect.objectContaining({ destinatario: email }));
+
+    const percorsoLog = path.resolve(process.env.LOG_FILE || 'logs/errori.log');
+    const riga = await attendiRigaInvioFallito(percorsoLog, motivo);
+    expect(riga).toMatchObject({ codice: 'INVIO_EMAIL_FALLITO', sottosistema: 'notifiche' });
+    expect(JSON.stringify(riga)).not.toContain(email);
   });
 });
