@@ -108,11 +108,29 @@ describe('I miei viaggi', () => {
     ]);
   });
 
-  test('TC_TRIP_04.02 - I miei viaggi: esclude i viaggi cancellati', async () => {
-    const viaggio = await pubblica(contesto, datiViaggio(contesto.sede.id));
+  test('TC_TRIP_04.02 - I miei viaggi: esclude il cancellato da un elenco misto', async () => {
+    const v1 = await pubblica(contesto, datiViaggio(contesto.sede.id));
+    const v2 = await pubblica(contesto, datiViaggio(contesto.sede.id, {
+      dataOraPartenza: '2026-12-02T08:00:00+01:00',
+    }));
+    const v3 = await pubblica(contesto, datiViaggio(contesto.sede.id, {
+      dataOraPartenza: '2026-12-04T08:00:00+01:00',
+    }));
+    const v4 = await pubblica(contesto, datiViaggio(contesto.sede.id, {
+      dataOraPartenza: '2026-12-05T08:00:00+01:00',
+    }));
+    const v5 = await pubblica(contesto, datiViaggio(contesto.sede.id, {
+      dataOraPartenza: '2026-12-06T08:00:00+01:00',
+    }));
+    expect([v1, v2, v3, v4, v5].map(({ status }) => status)).toEqual([201, 201, 201, 201, 201]);
+
+    await PersistenzaService.query(
+      'UPDATE "Viaggio" SET stato = $1 WHERE id = ANY($2::integer[])',
+      ['Concluso', [v3.body.id, v4.body.id]],
+    );
     await PersistenzaService.query(
       'UPDATE "Viaggio" SET stato = $1 WHERE id = $2',
-      ['Cancellato', viaggio.body.id],
+      ['Cancellato', v5.body.id],
     );
 
     const risposta = await request(creaApp())
@@ -120,7 +138,8 @@ describe('I miei viaggi', () => {
       .set('Cookie', contesto.cookie);
 
     expect(risposta.status).toBe(200);
-    expect(risposta.body).toEqual({ attivi: [], conclusi: [] });
+    expect(risposta.body.attivi.map(({ id }) => id)).toEqual([v2.body.id, v1.body.id]);
+    expect(risposta.body.conclusi.map(({ id }) => id)).toEqual([v4.body.id, v3.body.id]);
   });
 
   test('TC_TRIP_04.03 - I miei viaggi: restituisce elenchi vuoti senza viaggi', async () => {
