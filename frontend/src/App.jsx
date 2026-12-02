@@ -15,7 +15,7 @@ import LeMiePrenotazioni from './pages/LeMiePrenotazioni.jsx';
 import IMieiViaggi from './pages/miei-viaggi/IMieiViaggi.jsx';
 import ModificaViaggio from './pages/ModificaViaggio.jsx';
 import RichiesteRicevute from './pages/RichiesteRicevute.jsx';
-import Report from './pages/Report.jsx';
+import Report from './pages/report/Report.jsx';
 import DaValutare from './pages/DaValutare.jsx';
 import ValutaPartecipante from './pages/ValutaPartecipante.jsx';
 import Registrazione from './pages/Registrazione.jsx';
