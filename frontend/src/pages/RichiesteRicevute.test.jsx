@@ -96,6 +96,7 @@ describe('Richieste ricevute', () => {
     expect(screen.getByText('Posti residui: 1').closest('.fui-Badge')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Rifiuta' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Rifiuta richiesta' }));
     expect(await screen.findByText('Stato: Rifiutata')).toBeInTheDocument();
     expect(richiesta).toHaveBeenCalledWith(
       '/api/richieste/12/accetta',
@@ -108,6 +109,27 @@ describe('Richieste ricevute', () => {
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Rifiuta' })).not.toBeInTheDocument();
     });
+  });
+
+  test('RichiesteRicevute: con i posti esauriti Accetta è disabilitato e mostra la nota', async () => {
+    richiesta.mockResolvedValue({
+      attivi: [{ ...viaggio, postiDisponibili: 0 }],
+      conclusi: [],
+    });
+    mostra();
+
+    const pulsantiAccetta = await screen.findAllByRole('button', { name: 'Accetta' });
+    for (const pulsante of pulsantiAccetta) expect(pulsante).toBeDisabled();
+    expect(screen.getAllByText('Posti esauriti')).toHaveLength(pulsantiAccetta.length);
+  });
+
+  test('RichiesteRicevute: un errore di caricamento mostra il link per tornare ai miei viaggi', async () => {
+    richiesta.mockRejectedValue(new Error('Backend non raggiungibile'));
+    mostra();
+
+    const avviso = await screen.findByRole('alert');
+    expect(avviso).toHaveTextContent('Backend non raggiungibile');
+    expect(within(avviso).getByRole('link', { name: 'Torna ai miei viaggi' })).toBeInTheDocument();
   });
 
   test('RichiesteRicevute: mostra lo stato vuoto nel riquadro del viaggio', async () => {

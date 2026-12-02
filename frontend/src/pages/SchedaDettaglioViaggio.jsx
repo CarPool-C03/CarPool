@@ -11,22 +11,23 @@ import {
 } from '@fluentui/react-components';
 import { useState } from 'react';
 import ConfermaAzioneDialog from '../components/ConfermaAzioneDialog.jsx';
+import { coloreRichiesta, etichettaRichiesta } from '../comune/stati.js';
 import { contributoMostrato, dataOraMostrata } from './ricercaUtilita.js';
 
 const useStyles = makeStyles({
   scheda: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '16px',
-    padding: '24px',
+    gap: 'var(--spazio-3)',
+    padding: 'var(--spazio-4)',
     maxWidth: '720px',
   },
   dati: {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-    gap: '14px 20px',
+    gap: 'var(--spazio-2) var(--spazio-3)',
   },
-  dato: { display: 'flex', flexDirection: 'column', gap: '4px' },
+  dato: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-1)' },
   badge: { alignSelf: 'flex-start' },
   pulsante: { alignSelf: 'flex-start' },
   azioni: { display: 'flex', flexWrap: 'wrap', gap: 'var(--spazio-2)', marginTop: 'var(--spazio-2)' },
@@ -39,20 +40,6 @@ const useStyles = makeStyles({
     alignSelf: 'flex-start',
   },
 });
-
-const ETICHETTE_STATO = {
-  InAttesa: 'In attesa',
-  Accettata: 'Accettata',
-  Rifiutata: 'Rifiutata',
-  Annullata: 'Annullata',
-  Completata: 'Completata',
-};
-
-function coloreStato(stato) {
-  if (stato === 'InAttesa') return 'warning';
-  if (stato === 'Accettata' || stato === 'Completata') return 'success';
-  return 'subtle';
-}
 
 function Dato({ className, etichetta, valore }) {
   return (
@@ -130,9 +117,9 @@ export default function SchedaDettaglioViaggio({
         <Badge
           className={styles.badge}
           appearance="filled"
-          color={coloreStato(richiestaAttiva.stato)}
+          color={coloreRichiesta(richiestaAttiva.stato)}
         >
-          {ETICHETTE_STATO[richiestaAttiva.stato] ?? richiestaAttiva.stato}
+          {etichettaRichiesta(richiestaAttiva.stato)}
         </Badge>
       )}
       {errore && (

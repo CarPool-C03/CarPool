@@ -1,7 +1,6 @@
 import {
   Button,
   Card,
-  Link,
   Spinner,
   Table,
   TableBody,
@@ -35,13 +34,17 @@ const useStyles = makeStyles({
 function righeTabella(viaggi) {
   return viaggi.map((viaggio) => (
     <TableRow key={viaggio.id}>
-      <TableCell>{viaggio.puntoPartenza}</TableCell>
+      <TableCell>
+        <RouterLink
+          to={`/viaggi/${viaggio.id}`}
+          aria-label={`Dettaglio del viaggio da ${viaggio.puntoPartenza}`}
+        >
+          {viaggio.puntoPartenza}
+        </RouterLink>
+      </TableCell>
       <TableCell>{viaggio.sede.nome}</TableCell>
       <TableCell>{dataMostrata(viaggio.dataOraPartenza)}</TableCell>
       <TableCell>{orarioMostrato(viaggio.dataOraPartenza)}</TableCell>
-      <TableCell>
-        <Link as={RouterLink} to={`/viaggi/${viaggio.id}`}>Dettaglio viaggio</Link>
-      </TableCell>
     </TableRow>
   ));
 }
@@ -83,7 +86,6 @@ export default function ElencoViaggiDisponibili({
                 <TableHeaderCell>Sede</TableHeaderCell>
                 <TableHeaderCell>Data</TableHeaderCell>
                 <TableHeaderCell>Orario</TableHeaderCell>
-                <TableHeaderCell>Azione</TableHeaderCell>
               </TableRow>
             </TableHeader>
             <TableBody>{righeTabella(viaggi)}</TableBody>

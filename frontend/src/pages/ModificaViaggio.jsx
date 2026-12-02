@@ -11,8 +11,8 @@ import {
   makeStyles,
 } from '@fluentui/react-components';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
-import { ErroreApi, ErroreValidazione, richiesta } from '../api/client.js';
+import { Link, useNavigate, useParams } from 'react-router';
+import { ErroreValidazione, richiesta } from '../api/client.js';
 import CampoModulo from '../components/CampoModulo.jsx';
 import { dataOraMostrata } from './ricercaUtilita.js';
 
@@ -53,7 +53,7 @@ export default function ModificaViaggio() {
     puntoPartenza: '', sedeId: '', data: '', ora: '', postiOfferti: '', contributoIndicativoEuro: '',
   });
   const [erroriCampo, setErroriCampo] = useState({});
-  const [errore, setErrore] = useState(null);
+  const [errore, setErrore] = useState('');
   const [invio, setInvio] = useState(false);
 
   useEffect(() => {
@@ -78,7 +78,7 @@ export default function ModificaViaggio() {
         });
       }
     }).catch((erroreCaricamento) => {
-      if (attivo) setErrore({ messaggio: erroreCaricamento.message, api: erroreCaricamento instanceof ErroreApi });
+      if (attivo) setErrore(erroreCaricamento.message);
     }).finally(() => {
       if (attivo) setCaricamento(false);
     });
@@ -92,7 +92,7 @@ export default function ModificaViaggio() {
   async function invia(evento) {
     evento.preventDefault();
     setErroriCampo({});
-    setErrore(null);
+    setErrore('');
     setInvio(true);
     try {
       await richiesta(`/api/viaggi/${id}`, {
@@ -109,10 +109,7 @@ export default function ModificaViaggio() {
     } catch (erroreInvio) {
       if (erroreInvio instanceof ErroreValidazione) {
         setErroriCampo(Object.fromEntries(erroreInvio.errori.map(({ campo, messaggio }) => [campo, messaggio])));
-      } else setErrore({
-        messaggio: erroreInvio.message,
-        api: erroreInvio instanceof ErroreApi,
-      });
+      } else setErrore(erroreInvio.message);
     } finally {
       setInvio(false);
     }
@@ -121,9 +118,14 @@ export default function ModificaViaggio() {
   return (
     <section className={styles.pagina}>
       <Title1 as="h1">Modifica viaggio</Title1>
-      {errore?.api ? (
-        <MessageBar intent="error" role="alert"><MessageBarBody>{errore.messaggio}</MessageBarBody></MessageBar>
-      ) : errore && <Text role="alert">{errore.messaggio}</Text>}
+      {errore && (
+        <MessageBar intent="error" role="alert">
+          <MessageBarBody>
+            {errore}{' '}
+            <Link to="/miei-viaggi">Torna ai miei viaggi</Link>
+          </MessageBarBody>
+        </MessageBar>
+      )}
       {caricamento ? <Spinner label="Caricamento viaggio" /> : viaggio && (
         <Card className={styles.scheda}>
           <Text weight="semibold">{viaggio.puntoPartenza} → {viaggio.sede.nome}</Text>
@@ -134,7 +136,12 @@ export default function ModificaViaggio() {
               onChange={(evento) => cambia('puntoPartenza', evento.target.value)} />
             <Field label="Sede di destinazione" validationMessage={erroriCampo.sedeId}
               validationState={erroriCampo.sedeId ? 'error' : 'none'}>
-              <Select value={dati.sedeId} onChange={(evento) => cambia('sedeId', evento.target.value)}>
+              <Select
+                name="sedeId"
+                required
+                value={dati.sedeId}
+                onChange={(evento) => cambia('sedeId', evento.target.value)}
+              >
                 <option value="">Seleziona una sede</option>
                 {pubblicazione?.sedi.map((sede) => <option key={sede.id} value={sede.id}>{sede.nome}</option>)}
               </Select>

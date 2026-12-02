@@ -1,3 +1,5 @@
+const request = require('supertest');
+const { creaApp } = require('../../src/app');
 const PersistenzaService = require('../../src/subsystems/persistenza/PersistenzaService');
 const {
   aggiungiSedeAltraOrganizzazione,
@@ -176,5 +178,16 @@ describe('Report PSCL', () => {
 
     expect(risposta.status).toBe(400);
     expect(risposta.body.errori).toContainEqual(expect.objectContaining({ campo: 'al' }));
+  });
+
+  test('Report PSCL: senza parametri restituisce un errore per sedeId, dal e al', async () => {
+    const risposta = await request(creaApp())
+      .get('/api/report')
+      .set('Cookie', contesto.cookieMobilityManager);
+
+    expect(risposta.status).toBe(400);
+    expect(risposta.body.errori.map(({ campo }) => campo)).toEqual(
+      expect.arrayContaining(['sedeId', 'dal', 'al']),
+    );
   });
 });

@@ -4,22 +4,24 @@ const ViaggioPrenotazioneService = require('../viaggiPrenotazioni/ViaggioPrenota
 const GeneraReportControl = require('./GeneraReportControl');
 const { ErroreValidazione, ErroreNonAutorizzato } = require('../../comune/errori');
 
-function validaSedeId(sedeId) {
+function erroriSedeId(sedeId) {
   if (
     typeof sedeId !== 'string' ||
     !/^[1-9]\d*$/.test(sedeId) ||
     !Number.isSafeInteger(Number(sedeId))
   ) {
-    throw new ErroreValidazione([
-      { campo: 'sedeId', messaggio: 'Seleziona una sede valida' },
-    ]);
+    return [{ campo: 'sedeId', messaggio: 'Seleziona una sede valida' }];
   }
-  return Number(sedeId);
+  return [];
 }
 
 async function generaReport(membroId, sedeId, dal, al) {
-  GeneraReportControl.validaPeriodo(dal, al);
-  const idSede = validaSedeId(sedeId);
+  const errori = [
+    ...erroriSedeId(sedeId),
+    ...GeneraReportControl.erroriPeriodo(dal, al),
+  ];
+  if (errori.length) throw new ErroreValidazione(errori);
+  const idSede = Number(sedeId);
   const profilo = await AccountService.profilo(membroId);
   const sedi = await OrganizzazioneService.sediOrganizzazione(profilo.organizzazione.id);
   const sede = sedi.find((elemento) => elemento.id === idSede);

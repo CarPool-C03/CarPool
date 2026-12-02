@@ -31,7 +31,7 @@ function aggiungiMesi(data, mesi) {
     .slice(0, 10);
 }
 
-function validaPeriodo(dal, al, adesso = new Date()) {
+function erroriPeriodo(dal, al, adesso = new Date()) {
   const errori = [];
   const dalValido = dataIsoValida(dal);
   const alValido = dataIsoValida(al);
@@ -53,6 +53,11 @@ function validaPeriodo(dal, al, adesso = new Date()) {
       errori.push({ campo: 'al', messaggio: 'Il periodo non può superare 12 mesi' });
     }
   }
+  return errori;
+}
+
+function validaPeriodo(dal, al, adesso = new Date()) {
+  const errori = erroriPeriodo(dal, al, adesso);
   if (errori.length) throw new ErroreValidazione(errori);
 }
 
@@ -69,4 +74,4 @@ async function generaReport(sede, dal, al) {
   };
 }
 
-module.exports = { generaReport, validaPeriodo };
+module.exports = { generaReport, validaPeriodo, erroriPeriodo };
