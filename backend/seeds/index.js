@@ -1,6 +1,7 @@
 require('dotenv').config({ quiet: true });
 const bcrypt = require('bcryptjs');
 const PersistenzaService = require('../src/subsystems/persistenza/PersistenzaService');
+const { creaViaggiConclusi } = require('./viaggiConclusi');
 
 const PASSWORD_SVILUPPO = 'CarPool-dev-2026!';
 const MEMBRI = [
@@ -128,6 +129,15 @@ async function main() {
     await creaAccount(tx, 'amministratore@carpool.local', 'Amministratore');
     await creaViaggio(tx, membri['luca.verdi@studenti.unisa.it'], fiscianoId, '2026-12-03T08:00:00+01:00');
     await creaViaggio(tx, membri['luca.verdi@studenti.unisa.it'], baronissiId, '2026-12-04T08:00:00+01:00');
+    await creaViaggiConclusi(tx, {
+      conducenteId: membri['luca.verdi@studenti.unisa.it'],
+      sedi: { fiscianoId, baronissiId },
+      passeggeri: {
+        anna: membri['anna.bianchi@studenti.unisa.it'],
+        marco: membri['marco.russo@studenti.unisa.it'],
+        sara: membri['sara.galli@studenti.unisa.it'],
+      },
+    });
     return id;
   });
   console.log(`Seed completati per l'organizzazione ${organizzazioneId}.`);

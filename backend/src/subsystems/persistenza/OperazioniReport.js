@@ -13,7 +13,7 @@ function creaOperazioniReport({ query }) {
            ON r."viaggioId" = v.id AND r.stato = 'Completata'
          WHERE v."sedeId" = $1
            AND v.stato = 'Concluso'
-           AND v."dataOraPartenza" >= ($2::date AT TIME ZONE 'Europe/Rome')
+           AND v."dataOraPartenza" >= ($2::date::timestamp AT TIME ZONE 'Europe/Rome')
            AND v."dataOraPartenza" < (($3::date + INTERVAL '1 day') AT TIME ZONE 'Europe/Rome')
          GROUP BY v.id
        )
