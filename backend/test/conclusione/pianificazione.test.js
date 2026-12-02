@@ -20,25 +20,30 @@ describe('Pianificazione della conclusione automatica', () => {
     );
   });
 
-  test('Pianificazione: server avvia cron e mette in ascolto l’app', () => {
+  test('Pianificazione: il server avvia il cron, conclude subito e ascolta', () => {
     const app = { listen: jest.fn() };
     const mockCreaApp = jest.fn(() => app);
+    const avviaPianificazione = jest.fn();
+    const eseguiConclusioneViaggi = jest.fn();
 
     try {
       jest.isolateModules(() => {
         jest.doMock('../../src/app', () => ({ creaApp: mockCreaApp }));
-        jest.doMock('node-cron', () => ({ schedule: cron.schedule }));
+        jest.doMock('../../src/pianificazione', () => ({
+          avviaPianificazione,
+          eseguiConclusioneViaggi,
+        }));
         require('../../src/server');
       });
     } finally {
       jest.dontMock('../../src/app');
+      jest.dontMock('../../src/pianificazione');
     }
 
-    expect(cron.schedule).toHaveBeenCalledWith(
-      '*/10 * * * *',
-      expect.any(Function),
-      { noOverlap: true },
-    );
+    expect(avviaPianificazione).toHaveBeenCalledTimes(1);
+    expect(eseguiConclusioneViaggi).toHaveBeenCalledTimes(1);
+    expect(avviaPianificazione.mock.invocationCallOrder[0])
+      .toBeLessThan(eseguiConclusioneViaggi.mock.invocationCallOrder[0]);
     expect(mockCreaApp).toHaveBeenCalledTimes(1);
     expect(app.listen).toHaveBeenCalledTimes(1);
   });

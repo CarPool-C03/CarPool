@@ -1,6 +1,7 @@
 const express = require('express');
 const ViaggioPrenotazioneService = require('../subsystems/viaggiPrenotazioni/ViaggioPrenotazioneService');
 const RicercaPerSede = require('../subsystems/viaggiPrenotazioni/ricerca/RicercaPerSede');
+const RicercaDisponibili = require('../subsystems/viaggiPrenotazioni/ricerca/RicercaDisponibili');
 const { richiediAutenticazione, richiediRuolo } = require('../middleware/autenticazione');
 const { ErroreNonTrovato } = require('../comune/errori');
 
@@ -57,6 +58,18 @@ router.get(
     risposta.status(200).json({ viaggi });
   },
 );
+
+router.get('/viaggi/disponibili', ...soloMembro, async (richiesta, risposta) => {
+  const criterio = new RicercaDisponibili({
+    organizzazioneId: richiesta.utente.organizzazione.id,
+    pagina: richiesta.query.pagina,
+  });
+  const risultato = await ViaggioPrenotazioneService.elencaViaggiDisponibili(
+    criterio,
+    richiesta.utente.membro.id,
+  );
+  risposta.status(200).json(risultato);
+});
 
 router.get('/viaggi/miei', ...soloMembro, async (richiesta, risposta) => {
   const viaggi = await ViaggioPrenotazioneService.viaggiDelConducente(

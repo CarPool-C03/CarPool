@@ -8,6 +8,7 @@ const creaOperazioniProfilo = require('./OperazioniProfilo');
 const creaOperazioniReport = require('./OperazioniReport');
 const creaOperazioniViaggi = require('./OperazioniViaggi');
 const creaOperazioniViaggiConducente = require('./OperazioniViaggiConducente');
+const creaOperazioniViaggiDisponibili = require('./OperazioniViaggiDisponibili');
 const creaOperazioniConclusioneViaggi = require('./OperazioniConclusioneViaggi');
 const creaOperazioniValutazioni = require('./OperazioniValutazioni');
 
@@ -54,7 +55,8 @@ const operazioniReport = creaOperazioniReport({ query });
 const operazioniPrenotazioni = creaOperazioniPrenotazioni({ query, transazione });
 const operazioniViaggi = creaOperazioniViaggi({ query, transazione });
 const operazioniViaggiConducente = creaOperazioniViaggiConducente({ query, transazione });
-const operazioniConclusioneViaggi = creaOperazioniConclusioneViaggi({ transazione });
+const operazioniViaggiDisponibili = creaOperazioniViaggiDisponibili({ query });
+const operazioniConclusioneViaggi = creaOperazioniConclusioneViaggi({ query, transazione });
 const operazioniValutazioni = creaOperazioniValutazioni({ query });
 
 async function cercaViaggi(filtro, membroId) {
@@ -111,6 +113,7 @@ module.exports = {
   ...operazioniReport,
   ...operazioniViaggi,
   ...operazioniViaggiConducente,
+  ...operazioniViaggiDisponibili,
   ...operazioniConclusioneViaggi,
   ...operazioniValutazioni,
   chiudi,

@@ -7,7 +7,10 @@ import {
   Text,
   Title2,
   makeStyles,
+  tokens,
 } from '@fluentui/react-components';
+import { useState } from 'react';
+import ConfermaAzioneDialog from '../components/ConfermaAzioneDialog.jsx';
 import { contributoMostrato, dataOraMostrata } from './ricercaUtilita.js';
 
 const useStyles = makeStyles({
@@ -26,6 +29,15 @@ const useStyles = makeStyles({
   dato: { display: 'flex', flexDirection: 'column', gap: '4px' },
   badge: { alignSelf: 'flex-start' },
   pulsante: { alignSelf: 'flex-start' },
+  azioni: { display: 'flex', flexWrap: 'wrap', gap: 'var(--spazio-2)', marginTop: 'var(--spazio-2)' },
+  annulla: {
+    color: tokens.colorStatusDangerForeground1,
+    borderTopColor: tokens.colorStatusDangerBorder1,
+    borderRightColor: tokens.colorStatusDangerBorder1,
+    borderBottomColor: tokens.colorStatusDangerBorder1,
+    borderLeftColor: tokens.colorStatusDangerBorder1,
+    alignSelf: 'flex-start',
+  },
 });
 
 const ETICHETTE_STATO = {
@@ -58,12 +70,38 @@ export default function SchedaDettaglioViaggio({
   mostraPulsante,
   invio,
   onRichiediPosto,
+  onAnnulla,
+  annullamentoInCorso,
+  viaggioProprio,
+  onGestisciRichieste,
+  onModifica,
 }) {
   const styles = useStyles();
+  const [confermaAnnulla, setConfermaAnnulla] = useState(false);
+
+  async function confermaAnnullamento() {
+    await onAnnulla?.();
+    setConfermaAnnulla(false);
+  }
 
   return (
     <Card className={styles.scheda}>
       <Title2 as="h2">{viaggio.puntoPartenza} → {viaggio.sede?.nome}</Title2>
+      {viaggioProprio && (
+        <MessageBar intent="info">
+          <MessageBarBody>
+            <Text>Sei il conducente di questo viaggio</Text>
+            <div className={styles.azioni}>
+              <Button appearance="primary" onClick={onGestisciRichieste}>
+                Gestisci richieste
+              </Button>
+              <Button appearance="secondary" onClick={onModifica}>
+                Modifica
+              </Button>
+            </div>
+          </MessageBarBody>
+        </MessageBar>
+      )}
       <div className={styles.dati}>
         <Dato className={styles.dato} etichetta="Data e ora" valore={dataOraMostrata(viaggio.dataOraPartenza)} />
         <Dato
@@ -112,6 +150,28 @@ export default function SchedaDettaglioViaggio({
           {invio ? 'Invio…' : 'Richiedi posto'}
         </Button>
       )}
+      {richiestaAttiva && viaggio.stato !== 'Concluso' && (
+        <Button
+          className={styles.annulla}
+          appearance="outline"
+          disabled={annullamentoInCorso}
+          onClick={() => setConfermaAnnulla(true)}
+        >
+          {annullamentoInCorso ? 'Annullamento…' : 'Annulla prenotazione'}
+        </Button>
+      )}
+      <ConfermaAzioneDialog
+        aperto={confermaAnnulla}
+        titolo="Conferma annullamento"
+        messaggio={`Vuoi annullare la prenotazione per ${viaggio.puntoPartenza} → ${viaggio.sede?.nome} del ${dataOraMostrata(viaggio.dataOraPartenza)}? Il posto tornerà disponibile.`}
+        etichettaConferma="Annulla prenotazione"
+        etichettaInCorso="Annullamento…"
+        inCorso={annullamentoInCorso}
+        onConferma={confermaAnnullamento}
+        onChiudi={() => {
+          if (!annullamentoInCorso) setConfermaAnnulla(false);
+        }}
+      />
     </Card>
   );
 }

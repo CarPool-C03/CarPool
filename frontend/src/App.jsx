@@ -4,6 +4,7 @@ import { UtenteProvider } from './auth/UtenteContext.jsx';
 import Layout from './layout/Layout.jsx';
 import RottaProtetta from './components/RottaProtetta.jsx';
 import PaginaIniziale from './pages/PaginaIniziale.jsx';
+import PaginaNonTrovata from './pages/PaginaNonTrovata.jsx';
 import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
 import Profilo from './pages/Profilo.jsx';
@@ -11,7 +12,7 @@ import Ricerca from './pages/Ricerca.jsx';
 import PubblicaViaggio from './pages/PubblicaViaggio.jsx';
 import DettaglioViaggio from './pages/DettaglioViaggio.jsx';
 import LeMiePrenotazioni from './pages/LeMiePrenotazioni.jsx';
-import IMieiViaggi from './pages/IMieiViaggi.jsx';
+import IMieiViaggi from './pages/miei-viaggi/IMieiViaggi.jsx';
 import ModificaViaggio from './pages/ModificaViaggio.jsx';
 import RichiesteRicevute from './pages/RichiesteRicevute.jsx';
 import Report from './pages/Report.jsx';
@@ -109,6 +110,7 @@ export default function App() {
             path="/admin/membri"
             element={protetta(['Amministratore'], <MembriRuoli />)}
           />
+          <Route path="*" element={<PaginaNonTrovata />} />
         </Routes>
       </Layout>
     </UtenteProvider>

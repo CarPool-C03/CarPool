@@ -2,7 +2,11 @@ const PersistenzaService = require('../../persistenza/PersistenzaService');
 
 class RicercaViaggi {
   static async cerca(criterio, membroId) {
-    return PersistenzaService.cercaViaggi(criterio.costruisciFiltro(), membroId);
+    const filtro = criterio.costruisciFiltro();
+    if (filtro.tipo === 'disponibili') {
+      return PersistenzaService.elencaViaggiDisponibili(filtro, membroId);
+    }
+    return PersistenzaService.cercaViaggi(filtro, membroId);
   }
 }
 

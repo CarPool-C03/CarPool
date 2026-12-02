@@ -1,5 +1,6 @@
 const AccountService = require('../account/AccountService');
 const OrganizzazioneService = require('../organizzazioni/OrganizzazioneService');
+const ViaggioPrenotazioneService = require('../viaggiPrenotazioni/ViaggioPrenotazioneService');
 const GeneraReportControl = require('./GeneraReportControl');
 const { ErroreValidazione, ErroreNonAutorizzato } = require('../../comune/errori');
 
@@ -25,6 +26,7 @@ async function generaReport(membroId, sedeId, dal, al) {
   if (!sede) {
     throw new ErroreNonAutorizzato('La sede non appartiene alla tua organizzazione');
   }
+  await ViaggioPrenotazioneService.aggiornaViaggiConclusi();
   return GeneraReportControl.generaReport(sede, dal, al);
 }
 

@@ -82,7 +82,7 @@ export default function PubblicaViaggio() {
     setErrore('');
     setInvio(true);
     try {
-      const viaggio = await richiesta('/api/viaggi', {
+      await richiesta('/api/viaggi', {
         metodo: 'POST',
         corpo: {
           dataOraPartenza: dati.data && dati.ora ? `${dati.data}T${dati.ora}:00` : null,
@@ -92,7 +92,7 @@ export default function PubblicaViaggio() {
           contributoIndicativoEuro: dati.contributoIndicativoEuro === '' ? null : Number(dati.contributoIndicativoEuro),
         },
       });
-      navigate(`/viaggi/${viaggio.id}`);
+      navigate('/miei-viaggi', { state: { messaggio: 'Viaggio pubblicato' } });
     } catch (erroreInvio) {
       if (erroreInvio instanceof ErroreValidazione) setErroriCampo(messaggi(erroreInvio.errori));
       else if (erroreInvio instanceof ErroreApi) setErrore(erroreInvio.message);

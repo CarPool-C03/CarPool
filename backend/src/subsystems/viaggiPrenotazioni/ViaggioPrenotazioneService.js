@@ -65,6 +65,7 @@ function validaFiltro(filtro, adesso = new Date()) {
 }
 
 async function cercaViaggi(criterio, membroId, organizzazioneId) {
+  await aggiornaViaggiConclusi();
   if (
     !Number.isSafeInteger(membroId) ||
     !Number.isSafeInteger(organizzazioneId)
@@ -83,44 +84,77 @@ async function cercaViaggi(criterio, membroId, organizzazioneId) {
   return RicercaViaggi.cerca(criterio, membroId);
 }
 
+async function elencaViaggiDisponibili(criterio, membroId) {
+  await aggiornaViaggiConclusi();
+  const filtro = criterio.costruisciFiltro();
+  if (
+    !Number.isSafeInteger(membroId) ||
+    !Number.isSafeInteger(filtro.organizzazioneId)
+  ) {
+    throw new ErroreNonAutorizzato('Contesto del Membro non valido');
+  }
+  if (!Number.isSafeInteger(filtro.pagina) || filtro.pagina < 1) {
+    throw new ErroreValidazione([erroreCampo('pagina', 'Pagina non valida')]);
+  }
+  const risultato = await RicercaViaggi.cerca(criterio, membroId);
+  return {
+    ...risultato,
+    pagina: filtro.pagina,
+    dimensionePagina: filtro.dimensionePagina,
+  };
+}
+
 async function dettaglioViaggio(viaggioId, membroId) {
+  await aggiornaViaggiConclusi();
   return GestoreViaggi.dettaglioViaggio(viaggioId, membroId);
 }
 
 async function inviaRichiesta(membroId, viaggioId) {
+  await aggiornaViaggiConclusi();
   return GestorePrenotazioni.inviaRichiesta(membroId, viaggioId);
 }
 
 async function richiesteDelPasseggero(membroId) {
+  await aggiornaViaggiConclusi();
   return GestorePrenotazioni.richiesteDelPasseggero(membroId);
 }
 
 async function annullaRichiesta(membroId, richiestaId) {
+  await aggiornaViaggiConclusi();
   return GestorePrenotazioni.annullaRichiesta(membroId, richiestaId);
 }
 
 async function accettaRichiesta(membroId, richiestaId) {
+  await aggiornaViaggiConclusi();
   return GestorePrenotazioni.accettaRichiesta(membroId, richiestaId);
 }
 
 async function rifiutaRichiesta(membroId, richiestaId) {
+  await aggiornaViaggiConclusi();
   return GestorePrenotazioni.rifiutaRichiesta(membroId, richiestaId);
 }
 
 async function viaggiDelConducente(membroId) {
+  await aggiornaViaggiConclusi();
   return GestoreViaggi.viaggiDelConducente(membroId);
 }
 
 async function modificaViaggio(membroId, viaggioId, dati) {
+  await aggiornaViaggiConclusi();
   return GestoreViaggi.modificaViaggio(membroId, viaggioId, dati);
 }
 
 async function cancellaViaggio(membroId, viaggioId) {
+  await aggiornaViaggiConclusi();
   return GestoreViaggi.cancellaViaggio(membroId, viaggioId);
 }
 
 async function concludiViaggiScaduti(adesso) {
   return GestoreViaggi.concludiViaggiScaduti(adesso);
+}
+
+async function aggiornaViaggiConclusi(adesso = new Date()) {
+  return GestoreViaggi.aggiornaViaggiConclusi(adesso);
 }
 
 async function verificaPartecipazione(viaggioId, autoreId, valutatoId) {
@@ -133,6 +167,7 @@ async function verificaPartecipazione(viaggioId, autoreId, valutatoId) {
 
 module.exports = {
   cercaViaggi,
+  elencaViaggiDisponibili,
   avviaPubblicazione: GestoreViaggi.avviaPubblicazione,
   pubblicaViaggio: GestoreViaggi.pubblica,
   dettaglioViaggio,
@@ -145,5 +180,6 @@ module.exports = {
   modificaViaggio,
   cancellaViaggio,
   concludiViaggiScaduti,
+  aggiornaViaggiConclusi,
   verificaPartecipazione,
 };

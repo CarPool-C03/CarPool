@@ -1,5 +1,4 @@
 import {
-  Button,
   MessageBar,
   MessageBarBody,
   Spinner,
@@ -11,6 +10,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useUtente } from '../auth/UtenteContext.jsx';
 import { richiesta } from '../api/client.js';
+import BottoneIndietro from '../components/BottoneIndietro.jsx';
+import { useAnnullaRichiesta } from './prenotazioni/useAnnullaRichiesta.js';
 import SchedaDettaglioViaggio from './SchedaDettaglioViaggio.jsx';
 
 const useStyles = makeStyles({
@@ -24,6 +25,7 @@ export default function DettaglioViaggio() {
   const { utente } = useUtente();
   const [dettaglio, setDettaglio] = useState(null);
   const [idInvio, setIdInvio] = useState(null);
+  const [versione, setVersione] = useState(0);
   const generazione = useRef(0);
 
   useEffect(() => {
@@ -79,7 +81,31 @@ export default function DettaglioViaggio() {
         generazione.current += 1;
       }
     };
-  }, [id]);
+  }, [id, versione]);
+
+  const { annulla, inCorsoId, errore: erroreAnnullamento } = useAnnullaRichiesta({
+    onAnnullata: () => {
+      setDettaglio((corrente) => (
+        corrente?.id === id ? { ...corrente, richiestaAttiva: null, errore: null } : corrente
+      ));
+    },
+    onErrore: (errore) => {
+      if (errore.stato === 409) setVersione((corrente) => corrente + 1);
+    },
+  });
+
+  async function annullaPrenotazione() {
+    if (!richiestaAttiva) return;
+    await annulla(richiestaAttiva);
+  }
+
+  function tornaIndietro() {
+    if (window.history.state?.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate('/ricerca');
+    }
+  }
 
   async function richiediPosto() {
     const generazioneInvio = generazione.current;
@@ -133,13 +159,16 @@ export default function DettaglioViaggio() {
 
   return (
     <section className={styles.pagina}>
+      <BottoneIndietro onClick={tornaIndietro} />
       <Title1 as="h1">Dettaglio viaggio</Title1>
-      <Button appearance="secondary" onClick={() => navigate(-1)}>
-        Indietro
-      </Button>
       {messaggioErrore && !erroreConflitto && (
         <MessageBar intent="error" role="alert">
           <MessageBarBody>{messaggioErrore}</MessageBarBody>
+        </MessageBar>
+      )}
+      {erroreAnnullamento && (
+        <MessageBar intent="error" role="alert">
+          <MessageBarBody>{erroreAnnullamento.messaggio}</MessageBarBody>
         </MessageBar>
       )}
       {caricamento ? (
@@ -152,6 +181,11 @@ export default function DettaglioViaggio() {
           mostraPulsante={mostraPulsante}
           invio={invio}
           onRichiediPosto={richiediPosto}
+          onAnnulla={annullaPrenotazione}
+          annullamentoInCorso={inCorsoId !== null}
+          viaggioProprio={viaggioProprio}
+          onGestisciRichieste={() => navigate(`/miei-viaggi/${id}/richieste`)}
+          onModifica={() => navigate(`/miei-viaggi/${id}/modifica`)}
         />
       ) : !messaggioErrore ? (
         <Text>Viaggio non disponibile.</Text>

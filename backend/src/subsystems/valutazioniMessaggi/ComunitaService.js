@@ -11,6 +11,8 @@ async function registraValutazione(autoreId, viaggioId, dati) {
 }
 
 async function valutazioniDaFare(membroId) {
+  const ViaggioPrenotazioneService = require('../viaggiPrenotazioni/ViaggioPrenotazioneService');
+  await ViaggioPrenotazioneService.aggiornaViaggiConclusi();
   const righe = await PersistenzaService.valutazioniDaFare(membroId);
   const viaggi = new Map();
   for (const riga of righe) {

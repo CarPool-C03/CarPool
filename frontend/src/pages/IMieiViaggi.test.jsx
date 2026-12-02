@@ -15,7 +15,7 @@ vi.mock('../api/client.js', () => ({
 }));
 
 import { ErroreValidazione, richiesta } from '../api/client.js';
-import IMieiViaggi from './IMieiViaggi.jsx';
+import IMieiViaggi from './miei-viaggi/IMieiViaggi.jsx';
 import ModificaViaggio from './ModificaViaggio.jsx';
 import RichiesteRicevute from './RichiesteRicevute.jsx';
 
