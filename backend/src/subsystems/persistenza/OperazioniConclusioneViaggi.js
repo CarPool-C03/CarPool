@@ -1,6 +1,16 @@
 const BLOCCO_CONCLUSIONE = 250301;
 
-function creaOperazioniConclusioneViaggi({ transazione }) {
+function creaOperazioniConclusioneViaggi({ query, transazione }) {
+  async function esistonoViaggiScaduti(limite) {
+    const righe = await query(
+      `SELECT 1 FROM "Viaggio"
+       WHERE stato = 'Attivo' AND "dataOraPartenza" < $1
+       LIMIT 1`,
+      [limite],
+    );
+    return righe.length > 0;
+  }
+
   async function concludiViaggiScaduti(limite) {
     return transazione(async (tx) => {
       await tx.query('SELECT pg_advisory_xact_lock($1)', [BLOCCO_CONCLUSIONE]);
@@ -23,7 +33,7 @@ function creaOperazioniConclusioneViaggi({ transazione }) {
     });
   }
 
-  return { concludiViaggiScaduti };
+  return { concludiViaggiScaduti, esistonoViaggiScaduti };
 }
 
 module.exports = creaOperazioniConclusioneViaggi;

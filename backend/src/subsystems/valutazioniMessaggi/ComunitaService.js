@@ -1,6 +1,5 @@
 // ComunitaService: Facade del sottosistema valutazioniMessaggi (docs/sdd/README.md, docs/odd/README.md).
 const PersistenzaService = require('../persistenza/PersistenzaService');
-const ViaggioPrenotazioneService = require('../viaggiPrenotazioni/ViaggioPrenotazioneService');
 
 async function calcolaValutazioneMedia(membroId) {
   return PersistenzaService.calcolaValutazioneMedia(membroId);
@@ -12,6 +11,7 @@ async function registraValutazione(autoreId, viaggioId, dati) {
 }
 
 async function valutazioniDaFare(membroId) {
+  const ViaggioPrenotazioneService = require('../viaggiPrenotazioni/ViaggioPrenotazioneService');
   await ViaggioPrenotazioneService.aggiornaViaggiConclusi();
   const righe = await PersistenzaService.valutazioniDaFare(membroId);
   const viaggi = new Map();

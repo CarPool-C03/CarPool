@@ -45,6 +45,16 @@ describe('Conclusione prima delle operazioni', () => {
 
   afterEach(async () => {
     try {
+      const membriId = contesto?.account.map(({ membroId }) => membroId).filter(Boolean) ?? [];
+      if (membriId.length) {
+        await PersistenzaService.query(
+          `DELETE FROM "Valutazione" val
+           USING "Viaggio" v
+           WHERE val."viaggioId" = v.id
+             AND v."conducenteId" = ANY($1::integer[])`,
+          [membriId],
+        );
+      }
       await pulisciContesto(contesto);
     } finally {
       ripristinaOrologio();
@@ -96,11 +106,10 @@ describe('Conclusione prima delle operazioni', () => {
       contesto.conducente.membroId,
     );
 
-    expect(viaggi.find(({ id }) => id === viaggioId)?.stato).toBe('Concluso');
+    expect(viaggi.conclusi.find(({ id }) => id === viaggioId)?.stato).toBe('Concluso');
   });
 
   test('Valutazioni: un viaggio scaduto compare tra quelle da fare', async () => {
-    console.log('TYPES', typeof ViaggioPrenotazioneService.aggiornaViaggiConclusi, Object.keys(ViaggioPrenotazioneService).slice(-5));
     const viaggioId = await creaViaggioScaduto(contesto);
     const passeggero = await aggiungiAccount(contesto);
     await creaRichiesta(viaggioId, passeggero.membroId);

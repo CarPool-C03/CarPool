@@ -1,5 +1,4 @@
 const PersistenzaService = require('../persistenza/PersistenzaService');
-const ViaggioPrenotazioneService = require('../viaggiPrenotazioni/ViaggioPrenotazioneService');
 const {
   ErroreValidazione,
   ErroreNonAutorizzato,
@@ -12,6 +11,7 @@ function erroreCampo(campo, messaggio) {
 }
 
 async function avviaValutazione(viaggioId, autoreId, valutatoId) {
+  const ViaggioPrenotazioneService = require('../viaggiPrenotazioni/ViaggioPrenotazioneService');
   await ViaggioPrenotazioneService.aggiornaViaggiConclusi();
   const viaggio = await PersistenzaService.viaggioPerValutazione(viaggioId);
   if (!viaggio) throw new ErroreNonTrovato('Viaggio non trovato');

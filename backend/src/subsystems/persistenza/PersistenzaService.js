@@ -56,7 +56,7 @@ const operazioniPrenotazioni = creaOperazioniPrenotazioni({ query, transazione }
 const operazioniViaggi = creaOperazioniViaggi({ query, transazione });
 const operazioniViaggiConducente = creaOperazioniViaggiConducente({ query, transazione });
 const operazioniViaggiDisponibili = creaOperazioniViaggiDisponibili({ query });
-const operazioniConclusioneViaggi = creaOperazioniConclusioneViaggi({ transazione });
+const operazioniConclusioneViaggi = creaOperazioniConclusioneViaggi({ query, transazione });
 const operazioniValutazioni = creaOperazioniValutazioni({ query });
 
 async function cercaViaggi(filtro, membroId) {

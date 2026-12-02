@@ -139,7 +139,9 @@ async function concludiViaggiScaduti(adesso) {
 }
 
 async function aggiornaViaggiConclusi(adesso = new Date()) {
-  return concludiViaggiScaduti(adesso);
+  const limite = new Date(adesso.getTime() - 2 * 60 * 60 * 1000);
+  if (!(await PersistenzaService.esistonoViaggiScaduti(limite))) return 0;
+  return PersistenzaService.concludiViaggiScaduti(limite);
 }
 
 module.exports = {
