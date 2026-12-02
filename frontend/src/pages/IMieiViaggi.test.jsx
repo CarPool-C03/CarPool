@@ -66,9 +66,10 @@ describe('Gestione dei miei viaggi', () => {
     mostra('/miei-viaggi');
 
     expect(await screen.findByText('Salerno → Campus')).toBeInTheDocument();
-    expect(screen.getByRole('button', {
-      name: 'Modifica disattivato con richieste accettate',
-    })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Modifica' })).toBeDisabled();
+    expect(
+      screen.getByText('Non modificabile: ci sono prenotazioni accettate.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Richieste in attesa: 1')).toBeInTheDocument();
   });
 

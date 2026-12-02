@@ -1,6 +1,7 @@
 // Contesto dell'utente autenticato: null significa visitatore.
 // Il file esporta provider e hook insieme: la regola di Fast Refresh non si applica.
 /* eslint-disable react-refresh/only-export-components */
+import { Button, MessageBar, MessageBarBody } from '@fluentui/react-components';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ErroreApi, richiesta, urlApi } from '../api/client.js';
@@ -87,7 +88,22 @@ export function UtenteProvider({ utenteIniziale, children }) {
   }, []);
 
   if (errore) {
-    return <div role="alert">Errore nel caricamento della sessione: {errore.message}</div>;
+    return (
+      <MessageBar intent="error" role="alert">
+        <MessageBarBody>
+          Errore nel caricamento della sessione: {errore.message}{' '}
+          <Button
+            appearance="secondary"
+            disabled={caricamento}
+            onClick={() => {
+              aggiorna().catch(() => {});
+            }}
+          >
+            Riprova
+          </Button>
+        </MessageBarBody>
+      </MessageBar>
+    );
   }
 
   return (

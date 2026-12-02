@@ -1,6 +1,7 @@
 import {
   Button,
   Card,
+  Spinner,
   Text,
   Title1,
   makeStyles,
@@ -8,12 +9,19 @@ import {
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { richiesta } from '../api/client.js';
+import AvvisoErrore from '../components/AvvisoErrore.jsx';
+import StatoVuoto from '../components/StatoVuoto.jsx';
 import { dataOraMostrata } from './ricercaUtilita.js';
 
 const useStyles = makeStyles({
-  pagina: { display: 'flex', flexDirection: 'column', gap: '20px' },
-  elenco: { display: 'flex', flexDirection: 'column', gap: '14px' },
-  scheda: { display: 'flex', flexDirection: 'column', gap: '10px', padding: '20px' },
+  pagina: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-4)' },
+  elenco: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-3)' },
+  scheda: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'var(--spazio-2)',
+    padding: 'var(--spazio-4)',
+  },
 });
 
 function rispostaValida(risposta) {
@@ -50,11 +58,11 @@ export default function DaValutare() {
   return (
     <section className={styles.pagina}>
       <Title1 as="h1">Da valutare</Title1>
-      {errore && <Text role="alert">{errore}</Text>}
+      {errore && <AvvisoErrore>{errore}</AvvisoErrore>}
       {viaggi === null ? (
-        !errore && <Text>Caricamento…</Text>
+        !errore && <Spinner label="Caricamento delle valutazioni" />
       ) : viaggi.length === 0 ? (
-        <Text>Non hai partecipanti da valutare</Text>
+        <StatoVuoto descrizione="Non hai partecipanti da valutare" />
       ) : (
         <div className={styles.elenco}>
           {viaggi.map(({ viaggio, persone }) => (

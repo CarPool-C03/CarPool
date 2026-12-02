@@ -11,31 +11,19 @@ import {
 } from '@fluentui/react-components';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ErroreApi, richiesta } from '../api/client.js';
+import { richiesta } from '../api/client.js';
+import ConfermaAzioneDialog from '../components/ConfermaAzioneDialog.jsx';
+import { coloreRichiesta, etichettaRichiesta } from '../comune/stati.js';
 import { dataOraMostrata } from './ricercaUtilita.js';
 
 const useStyles = makeStyles({
-  pagina: { display: 'flex', flexDirection: 'column', gap: '18px' },
-  scheda: { display: 'flex', flexDirection: 'column', gap: '12px', padding: '20px' },
-  elenco: { display: 'flex', flexDirection: 'column', gap: '10px' },
+  pagina: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-4)' },
+  scheda: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-2)', padding: 'var(--spazio-4)' },
+  elenco: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-2)' },
   badge: { alignSelf: 'flex-start' },
-  azioni: { display: 'flex', flexWrap: 'wrap', gap: '8px' },
-  statoVuoto: { padding: '20px' },
+  azioni: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--spazio-2)' },
+  statoVuoto: { padding: 'var(--spazio-4)' },
 });
-
-const ETICHETTE_STATO = {
-  InAttesa: 'In attesa',
-  Accettata: 'Accettata',
-  Rifiutata: 'Rifiutata',
-  Annullata: 'Annullata',
-  Completata: 'Completata',
-};
-
-function coloreStato(stato) {
-  if (stato === 'InAttesa') return 'warning';
-  if (stato === 'Accettata' || stato === 'Completata') return 'success';
-  return 'subtle';
-}
 
 export default function RichiesteRicevute() {
   const styles = useStyles();
@@ -45,6 +33,7 @@ export default function RichiesteRicevute() {
   const [caricamento, setCaricamento] = useState(true);
   const [erroreRisposta, setErroreRisposta] = useState('');
   const [rispostaInCorso, setRispostaInCorso] = useState(null);
+  const [richiestaDaRifiutare, setRichiestaDaRifiutare] = useState(null);
 
   useEffect(() => {
     let attivo = true;
@@ -54,10 +43,7 @@ export default function RichiesteRicevute() {
       if (!trovato) throw new Error('Viaggio non trovato');
       if (attivo) setViaggio(trovato);
     }).catch((erroreCaricamento) => {
-      if (attivo) setErrore({
-        messaggio: erroreCaricamento.message,
-        api: erroreCaricamento instanceof ErroreApi,
-      });
+      if (attivo) setErrore(erroreCaricamento.message);
     }).finally(() => {
       if (attivo) setCaricamento(false);
     });
@@ -66,7 +52,7 @@ export default function RichiesteRicevute() {
 
   async function rispondi(elemento, azione) {
     setErroreRisposta('');
-    setRispostaInCorso(elemento.id);
+    setRispostaInCorso({ id: elemento.id, azione });
     try {
       const esito = await richiesta(`/api/richieste/${elemento.id}/${azione}`, {
         metodo: 'POST',
@@ -87,12 +73,26 @@ export default function RichiesteRicevute() {
     }
   }
 
+  async function confermaRifiuto() {
+    const corrente = richiestaDaRifiutare;
+    if (!corrente) return;
+    await rispondi(corrente, 'rifiuta');
+    setRichiestaDaRifiutare(null);
+  }
+
+  const postiEsauriti = viaggio?.postiDisponibili === 0;
+
   return (
     <section className={styles.pagina}>
       <Title1 as="h1">Richieste ricevute</Title1>
-      {errore?.api ? (
-        <MessageBar intent="error" role="alert"><MessageBarBody>{errore.messaggio}</MessageBarBody></MessageBar>
-      ) : errore && <Text role="alert">{errore.messaggio}</Text>}
+      {errore && (
+        <MessageBar intent="error" role="alert">
+          <MessageBarBody>
+            {errore}{' '}
+            <Link to="/miei-viaggi">Torna ai miei viaggi</Link>
+          </MessageBarBody>
+        </MessageBar>
+      )}
       {erroreRisposta && (
         <MessageBar intent="error" role="alert">
           <MessageBarBody>{erroreRisposta}</MessageBarBody>
@@ -107,36 +107,50 @@ export default function RichiesteRicevute() {
             <Text size={200}>La conferma è possibile solo per un viaggio attivo con posti residui.</Text>
           </Card>
           <div className={styles.elenco} aria-label="Elenco richieste">
-            {viaggio.richieste.map((elemento) => (
-              <Card className={styles.scheda} key={elemento.id}>
-                <Text>{elemento.passeggero.nome} {elemento.passeggero.cognome}</Text>
-                <Badge className={styles.badge} appearance="filled" color={coloreStato(elemento.stato)}>
-                  Stato: {ETICHETTE_STATO[elemento.stato] ?? elemento.stato}
-                </Badge>
-                {elemento.stato === 'InAttesa' && (
-                  <div
-                    className={styles.azioni}
-                    role="group"
-                    aria-label={`Azioni per ${elemento.passeggero.nome} ${elemento.passeggero.cognome}`}
+            {viaggio.richieste.map((elemento) => {
+              const azioneInCorso = rispostaInCorso?.id === elemento.id
+                ? rispostaInCorso.azione
+                : null;
+              return (
+                <Card className={styles.scheda} key={elemento.id}>
+                  <Text>{elemento.passeggero.nome} {elemento.passeggero.cognome}</Text>
+                  <Badge
+                    className={styles.badge}
+                    appearance="filled"
+                    color={coloreRichiesta(elemento.stato)}
                   >
-                    <Button
-                      appearance="primary"
-                      onClick={() => rispondi(elemento, 'accetta')}
-                      disabled={rispostaInCorso !== null || viaggio.stato !== 'Attivo'}
+                    Stato: {etichettaRichiesta(elemento.stato)}
+                  </Badge>
+                  {elemento.stato === 'InAttesa' && (
+                    <div
+                      className={styles.azioni}
+                      role="group"
+                      aria-label={`Azioni per ${elemento.passeggero.nome} ${elemento.passeggero.cognome}`}
                     >
-                      {rispostaInCorso === elemento.id ? 'Risposta…' : 'Accetta'}
-                    </Button>
-                    <Button
-                      appearance="secondary"
-                      onClick={() => rispondi(elemento, 'rifiuta')}
-                      disabled={rispostaInCorso !== null || viaggio.stato !== 'Attivo'}
-                    >
-                      {rispostaInCorso === elemento.id ? 'Risposta…' : 'Rifiuta'}
-                    </Button>
-                  </div>
-                )}
-              </Card>
-            ))}
+                      <Button
+                        appearance="primary"
+                        onClick={() => rispondi(elemento, 'accetta')}
+                        disabled={
+                          rispostaInCorso !== null
+                          || viaggio.stato !== 'Attivo'
+                          || postiEsauriti
+                        }
+                      >
+                        {azioneInCorso === 'accetta' ? 'Risposta…' : 'Accetta'}
+                      </Button>
+                      <Button
+                        appearance="secondary"
+                        onClick={() => setRichiestaDaRifiutare(elemento)}
+                        disabled={rispostaInCorso !== null || viaggio.stato !== 'Attivo'}
+                      >
+                        {azioneInCorso === 'rifiuta' ? 'Risposta…' : 'Rifiuta'}
+                      </Button>
+                      {postiEsauriti && <Text size={200}>Posti esauriti</Text>}
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
             {viaggio.richieste.length === 0 && (
               <Card className={styles.statoVuoto}><Text>Nessuna richiesta ricevuta</Text></Card>
             )}
@@ -146,6 +160,20 @@ export default function RichiesteRicevute() {
       <Button appearance="secondary" as={Link} to="/miei-viaggi">
         I miei viaggi
       </Button>
+      <ConfermaAzioneDialog
+        aperto={richiestaDaRifiutare !== null}
+        titolo="Conferma rifiuto"
+        messaggio={richiestaDaRifiutare
+          ? `Vuoi rifiutare la richiesta di ${richiestaDaRifiutare.passeggero.nome} ${richiestaDaRifiutare.passeggero.cognome}?`
+          : ''}
+        etichettaConferma="Rifiuta richiesta"
+        etichettaInCorso="Risposta…"
+        inCorso={rispostaInCorso?.azione === 'rifiuta'}
+        onConferma={confermaRifiuto}
+        onChiudi={() => {
+          if (rispostaInCorso === null) setRichiestaDaRifiutare(null);
+        }}
+      />
     </section>
   );
 }

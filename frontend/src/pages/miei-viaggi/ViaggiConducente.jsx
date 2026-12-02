@@ -3,6 +3,7 @@ import {
   MessageBar,
   MessageBarBody,
   Spinner,
+  Text,
   Title3,
   makeStyles,
   tokens,
@@ -62,8 +63,8 @@ function SezioneViaggi({ titolo, viaggi, cancella, eliminazioneId }) {
                         <Button
                           appearance="secondary"
                           disabled={richiesteAccettate}
-                          aria-label={richiesteAccettate
-                            ? 'Modifica disattivato con richieste accettate'
+                          aria-describedby={richiesteAccettate
+                            ? `motivo-modifica-${viaggio.id}`
                             : undefined}
                           onClick={() => navigate(`/miei-viaggi/${viaggio.id}/modifica`)}
                         >
@@ -84,6 +85,11 @@ function SezioneViaggi({ titolo, viaggi, cancella, eliminazioneId }) {
               >
                 <div>Posti disponibili: {viaggio.postiDisponibili}</div>
                 <div>Richieste in attesa: {richiesteInAttesa}</div>
+                {richiesteAccettate && (
+                  <Text id={`motivo-modifica-${viaggio.id}`} size={200}>
+                    Non modificabile: ci sono prenotazioni accettate.
+                  </Text>
+                )}
               </SchedaViaggioPersonale>
             );
           })}
