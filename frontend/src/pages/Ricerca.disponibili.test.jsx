@@ -81,7 +81,11 @@ describe('Ricerca viaggi disponibili', () => {
     mostraRicerca();
 
     const tabella = await screen.findByRole('table', { name: 'Tutti i viaggi disponibili' });
+    expect(within(tabella).getAllByRole('columnheader')).toHaveLength(4);
     const riga = within(tabella).getAllByRole('row')[1];
+    expect(
+      within(riga).getByRole('link', { name: 'Dettaglio del viaggio da Partenza 1' }),
+    ).toHaveAttribute('href', '/viaggi/1');
     expect(within(riga).getByText('Partenza 1')).toBeVisible();
     expect(within(riga).getByText('Campus di Fisciano')).toBeVisible();
     expect(within(riga).getByText('03/12/2026')).toBeVisible();
