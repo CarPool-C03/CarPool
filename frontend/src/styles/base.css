@@ -40,10 +40,13 @@ body { margin: 0; }
 .carpool main input { min-inline-size: 0; }
 .carpool main select { inline-size: 100%; }
 
-.carpool a,
-.carpool a:visited { color: var(--colorBrandForeground1); }
+/* Escluse le voci del menu (nav) e i Button Fluent resi come link (as={Link}):
+   hanno colori propri e questa regola, più specifica, li sovrascriverebbe
+   (es. «Registrati», «Pubblica un viaggio»: testo verde su sfondo verde). */
+.carpool a:where(:not(nav a, .fui-Button)),
+.carpool a:where(:not(nav a, .fui-Button)):visited { color: var(--colorBrandForeground1); }
 
-.carpool a:hover { color: var(--colorBrandForeground2); }
+.carpool a:where(:not(nav a, .fui-Button)):hover { color: var(--colorBrandForeground2); }
 
 .carpool main .fui-Card {
   border-color: var(--colorNeutralStroke2);
