@@ -138,6 +138,10 @@ async function concludiViaggiScaduti(adesso) {
   return PersistenzaService.concludiViaggiScaduti(limite);
 }
 
+async function aggiornaViaggiConclusi(adesso = new Date()) {
+  return concludiViaggiScaduti(adesso);
+}
+
 module.exports = {
   avviaPubblicazione,
   pubblica,
@@ -146,4 +150,5 @@ module.exports = {
   modificaViaggio,
   cancellaViaggio,
   concludiViaggiScaduti,
+  aggiornaViaggiConclusi,
 };

@@ -12,6 +12,7 @@ function erroreCampo(campo, messaggio) {
 }
 
 async function avviaValutazione(viaggioId, autoreId, valutatoId) {
+  await ViaggioPrenotazioneService.aggiornaViaggiConclusi();
   const viaggio = await PersistenzaService.viaggioPerValutazione(viaggioId);
   if (!viaggio) throw new ErroreNonTrovato('Viaggio non trovato');
   if (viaggio.stato !== 'Concluso') {

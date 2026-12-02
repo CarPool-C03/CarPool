@@ -59,6 +59,14 @@ const richieste = [
   },
 ];
 
+function configuraApi() {
+  richiesta.mockImplementation((percorso, opzioni = {}) => (
+    opzioni.metodo === 'POST'
+      ? Promise.resolve({ id: 5, stato: 'Annullata' })
+      : Promise.resolve({ richieste })
+  ));
+}
+
 function mostraPagina() {
   return render(
     <FluentProvider theme={webLightTheme}>
@@ -73,15 +81,18 @@ function schedaDi(testo) {
   return screen.getByText(testo).closest('.fui-Card');
 }
 
+async function apriConferma() {
+  await screen.findByText('Accettata');
+  fireEvent.click(within(schedaDi('3 dicembre · 08:00'))
+    .getByRole('button', { name: 'Annulla prenotazione' }));
+  return screen.getByRole('dialog');
+}
+
 afterEach(() => vi.clearAllMocks());
 
 describe('Le mie prenotazioni', () => {
   test('TC_TRIP_03.10 - LeMiePrenotazioni: badge per ogni richiesta e Annulla solo su V1 e V2', async () => {
-    richiesta.mockImplementation((percorso, opzioni = {}) => (
-      opzioni.metodo === 'POST'
-        ? Promise.resolve({ id: 5, stato: 'Annullata' })
-        : Promise.resolve({ richieste })
-    ));
+    configuraApi();
     mostraPagina();
 
     expect(await screen.findByText('Accettata')).toBeInTheDocument();
@@ -96,29 +107,76 @@ describe('Le mie prenotazioni', () => {
     const schedaV1 = schedaDi('3 dicembre · 08:00');
     const schedaV3 = schedaDi('28 novembre · 08:00');
     const schedaV4 = schedaDi('20 novembre · 08:00');
-    expect(within(schedaV2).getByRole('button', { name: 'Annulla' }))
+    expect(within(schedaV2).getByRole('button', { name: 'Annulla prenotazione' }))
       .toBeInTheDocument();
-    expect(within(schedaV1).getByRole('button', { name: 'Annulla' }))
+    expect(within(schedaV1).getByRole('button', { name: 'Annulla prenotazione' }))
       .toBeInTheDocument();
-    expect(within(schedaV3).queryByRole('button', { name: 'Annulla' }))
+    expect(within(schedaV3).queryByRole('button', { name: 'Annulla prenotazione' }))
       .not.toBeInTheDocument();
-    expect(within(schedaV4).queryByRole('button', { name: 'Annulla' }))
+    expect(within(schedaV4).queryByRole('button', { name: 'Annulla prenotazione' }))
       .not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Annulla' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Annulla prenotazione' })).toHaveLength(2);
+    expect(screen.getByRole('region', { name: 'Prenotazioni attive' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Storico prenotazioni' })).toBeInTheDocument();
+    expect(screen.getByText('5 dicembre · 08:00')).toBeInTheDocument();
+    expect(screen.getByText('28 novembre · 08:00')).toBeInTheDocument();
 
-    fireEvent.click(within(schedaV1).getByRole('button', { name: 'Annulla' }));
+    fireEvent.click(within(schedaV1).getByRole('button', { name: 'Annulla prenotazione' }));
+    const dialogo = screen.getByRole('dialog');
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Annulla prenotazione' }));
 
     await waitFor(() => {
-      expect(within(schedaV1).getByText('Annullata')).toBeInTheDocument();
+      expect(within(schedaDi('3 dicembre · 08:00')).getByText('Annullata'))
+        .toBeInTheDocument();
     });
     expect(richiesta).toHaveBeenCalledWith(
       '/api/richieste/5/annulla',
       { metodo: 'POST' },
     );
-    expect(within(schedaV1).queryByRole('button', { name: 'Annulla' }))
+    expect(within(schedaDi('3 dicembre · 08:00'))
+      .queryByRole('button', { name: 'Annulla prenotazione' }))
       .not.toBeInTheDocument();
-    expect(within(schedaV2).getByRole('button', { name: 'Annulla' }))
+    expect(within(schedaDi('5 dicembre · 08:00'))
+      .getByRole('button', { name: 'Annulla prenotazione' }))
       .toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Annulla' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Annulla prenotazione' })).toHaveLength(1);
+  });
+
+  test('LeMiePrenotazioni: chiede conferma prima di annullare la prenotazione', async () => {
+    configuraApi();
+    mostraPagina();
+
+    const dialogo = await apriConferma();
+    expect(within(dialogo).getByText(/Vuoi annullare la prenotazione per Salerno/))
+      .toBeInTheDocument();
+    expect(richiesta).not.toHaveBeenCalledWith(
+      '/api/richieste/5/annulla',
+      { metodo: 'POST' },
+    );
+
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Annulla prenotazione' }));
+
+    await waitFor(() => {
+      expect(richiesta).toHaveBeenCalledWith(
+        '/api/richieste/5/annulla',
+        { metodo: 'POST' },
+      );
+    });
+  });
+
+  test('LeMiePrenotazioni: chiudendo la conferma non invia la richiesta', async () => {
+    configuraApi();
+    mostraPagina();
+
+    const dialogo = await apriConferma();
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Annulla' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(richiesta).not.toHaveBeenCalledWith(
+      '/api/richieste/5/annulla',
+      { metodo: 'POST' },
+    );
   });
 });

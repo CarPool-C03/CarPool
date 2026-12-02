@@ -13,8 +13,11 @@ afterEach(() => vi.clearAllMocks());
 
 describe('Riquadri prenotazioni Home', () => {
   test('Home: mostra il prossimo viaggio Accettato e la richiesta In attesa più vicina', async () => {
-    richiesta.mockResolvedValue({
-      richieste: [
+    richiesta.mockImplementation((percorso) => {
+      if (percorso === '/api/viaggi/miei') {
+        return Promise.resolve({ attivi: [], conclusi: [] });
+      }
+      return Promise.resolve({ richieste: [
         {
           id: 2,
           stato: 'InAttesa',
@@ -30,13 +33,14 @@ describe('Riquadri prenotazioni Home', () => {
           stato: 'Accettata',
           viaggio: {
             id: 1,
+            stato: 'Attivo',
             dataOraPartenza: '2026-12-03T08:00:00+01:00',
             puntoPartenza: 'Salerno',
             sede: { nome: 'Campus' },
             conducente: { nome: 'Luca', cognome: 'Verdi' },
           },
         },
-      ],
+      ] });
     });
     render(
       <FluentProvider theme={webLightTheme}>

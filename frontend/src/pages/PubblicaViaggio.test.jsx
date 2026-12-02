@@ -29,8 +29,8 @@ class ResizeObserverMock {
 }
 
 function PercorsoCorrente() {
-  const { pathname } = useLocation();
-  return <output data-testid="percorso">{pathname}</output>;
+  const { pathname, state } = useLocation();
+  return <output data-testid="percorso">{`${pathname}|${state?.messaggio ?? ''}`}</output>;
 }
 
 function mostraPagina() {
@@ -181,15 +181,15 @@ describe('Pubblica viaggio', () => {
 
     expect(screen.getByTestId('percorso')).toHaveTextContent('/miei-viaggi');
   });
-  test('Pubblicazione: successo porta al dettaglio del viaggio creato', async () => {
+  test('Pubblicazione: successo porta a I miei viaggi con conferma', async () => {
     configuraApi({ viaggio: { id: 42 } });
     mostraPagina();
     await completaModulo();
     fireEvent.click(screen.getByRole('button', { name: 'Pubblica un viaggio' }));
 
     await waitFor(() =>
-      expect(screen.getByTestId('percorso')).toHaveTextContent('/viaggi/42'),
+      expect(screen.getByTestId('percorso')).toHaveTextContent('/miei-viaggi|Viaggio pubblicato'),
     );
-    expect(screen.getByText('Dettaglio del viaggio')).toBeInTheDocument();
+    expect(screen.getByText('I miei viaggi')).toBeInTheDocument();
   });
 });

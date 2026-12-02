@@ -1,5 +1,11 @@
 // Layout comune: intestazione, navigazione e contenuto della pagina.
-import { makeStyles, tokens } from '@fluentui/react-components';
+import {
+  MessageBar,
+  MessageBarBody,
+  makeStyles,
+  tokens,
+} from '@fluentui/react-components';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useUtente } from '../auth/UtenteContext.jsx';
 import { schermoCompatto } from '../styles/tema.js';
@@ -52,11 +58,19 @@ const useStyles = makeStyles({
     margin: '0 auto',
     padding: 'clamp(1.5rem, 4vw, 3rem) var(--margine-pagina)',
   },
+  erroreLogout: {
+    maxWidth: 'var(--larghezza-pagina)',
+    margin: '0 auto',
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '0 var(--margine-pagina)',
+  },
 });
 
 export default function Layout({ children }) {
   const styles = useStyles();
   const { utente } = useUtente();
+  const [erroreLogout, setErroreLogout] = useState('');
   const destinazioneLogo = !utente
     ? '/'
     : utente.ruolo === 'Amministratore'
@@ -76,9 +90,14 @@ export default function Layout({ children }) {
             </Link>
             {!utente && <span className={styles.sottotitolo}>Condividi il tragitto nella tua comunità</span>}
           </div>
-          <MenuRuolo />
+          <MenuRuolo onErroreLogout={setErroreLogout} />
         </div>
       </header>
+      {erroreLogout && (
+        <MessageBar intent="error" role="alert" className={styles.erroreLogout}>
+          <MessageBarBody>{erroreLogout}</MessageBarBody>
+        </MessageBar>
+      )}
       <main id="contenuto-principale" tabIndex={-1} className={styles.contenuto}>
         {children}
       </main>

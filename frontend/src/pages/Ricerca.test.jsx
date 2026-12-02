@@ -16,6 +16,22 @@ vi.mock('../api/client.js', () => ({
 import { richiesta } from '../api/client.js';
 import Ricerca from './Ricerca.jsx';
 
+const viaggio = {
+  id: 42,
+  dataOraPartenza: '2026-12-03T08:00:00+01:00',
+  puntoPartenza: 'Salerno, Piazza della Concordia',
+  sede: { id: 1, nome: 'Campus di Fisciano' },
+  postiOfferti: 3,
+  postiDisponibili: 2,
+  contributoIndicativoEuro: null,
+  stato: 'Attivo',
+  conducente: { id: 7, nome: 'Luca', cognome: 'Verdi' },
+};
+
+function rispostaTabella(viaggi = [viaggio]) {
+  return { viaggi, pagina: 1, dimensionePagina: 10, totale: viaggi.length };
+}
+
 function mostraRicerca(
   percorso = '/ricerca?zona=Salerno&sedeId=1&data=2026-12-03&orarioMinimo=08%3A00',
 ) {
@@ -37,20 +53,11 @@ describe('Ricerca', () => {
       if (percorso === '/api/sedi') {
         return Promise.resolve([{ id: 1, nome: 'Campus di Fisciano' }]);
       }
+      if (percorso.startsWith('/api/viaggi/disponibili?')) {
+        return Promise.resolve(rispostaTabella());
+      }
       if (percorso.startsWith('/api/viaggi/ricerca?')) {
-        return Promise.resolve({
-          viaggi: [{
-            id: 42,
-            dataOraPartenza: '2026-12-03T08:00:00+01:00',
-            puntoPartenza: 'Salerno, Piazza della Concordia',
-            sede: { id: 1, nome: 'Campus di Fisciano' },
-            postiOfferti: 3,
-            postiDisponibili: 2,
-            contributoIndicativoEuro: null,
-            stato: 'Attivo',
-            conducente: { id: 7, nome: 'Luca', cognome: 'Verdi' },
-          }],
-        });
+        return Promise.resolve({ viaggi: [viaggio] });
       }
       throw new Error(`Richiesta inattesa: ${percorso}`);
     });
@@ -77,8 +84,16 @@ describe('Ricerca', () => {
       postiDisponibili: 4,
       contributoIndicativoEuro: null,
     };
-    richiesta.mockResolvedValueOnce([sede]);
-    richiesta.mockResolvedValueOnce({ viaggi: [primoViaggio, secondoViaggio] });
+    richiesta.mockImplementation((percorso) => {
+      if (percorso === '/api/sedi') return Promise.resolve([sede]);
+      if (percorso.startsWith('/api/viaggi/disponibili?')) {
+        return Promise.resolve(rispostaTabella([primoViaggio]));
+      }
+      if (percorso.startsWith('/api/viaggi/ricerca?')) {
+        return Promise.resolve({ viaggi: [primoViaggio, secondoViaggio] });
+      }
+      throw new Error(`Richiesta inattesa: ${percorso}`);
+    });
 
     mostraRicerca();
 
@@ -100,9 +115,18 @@ describe('Ricerca', () => {
   });
 
   test('TC_TRIP_02.03 - mostra il messaggio di ricerca vuota senza schede viaggio', async () => {
-    richiesta
-      .mockResolvedValueOnce([{ id: 1, nome: 'Campus di Fisciano' }])
-      .mockResolvedValueOnce({ viaggi: [] });
+    richiesta.mockImplementation((percorso) => {
+      if (percorso === '/api/sedi') {
+        return Promise.resolve([{ id: 1, nome: 'Campus di Fisciano' }]);
+      }
+      if (percorso.startsWith('/api/viaggi/disponibili?')) {
+        return Promise.resolve(rispostaTabella([]));
+      }
+      if (percorso.startsWith('/api/viaggi/ricerca?')) {
+        return Promise.resolve({ viaggi: [] });
+      }
+      throw new Error(`Richiesta inattesa: ${percorso}`);
+    });
     mostraRicerca('/ricerca');
 
     const sede = await screen.findByRole('option', { name: 'Campus di Fisciano' });
@@ -123,8 +147,18 @@ describe('Ricerca', () => {
     ['TC_TRIP_02.04', 'i soli viaggi compatibili sono inattivi'],
     ['TC_TRIP_02.05', 'il solo viaggio compatibile è al completo'],
   ])('%s - mostra il messaggio quando %s', async () => {
-    richiesta.mockResolvedValueOnce([{ id: 1, nome: 'Campus di Fisciano' }]);
-    richiesta.mockResolvedValueOnce({ viaggi: [] });
+    richiesta.mockImplementation((percorso) => {
+      if (percorso === '/api/sedi') {
+        return Promise.resolve([{ id: 1, nome: 'Campus di Fisciano' }]);
+      }
+      if (percorso.startsWith('/api/viaggi/disponibili?')) {
+        return Promise.resolve(rispostaTabella());
+      }
+      if (percorso.startsWith('/api/viaggi/ricerca?')) {
+        return Promise.resolve({ viaggi: [] });
+      }
+      throw new Error(`Richiesta inattesa: ${percorso}`);
+    });
 
     mostraRicerca();
 

@@ -124,6 +124,9 @@ async function verificaPercorsi({ utente, voci }) {
     ['/api/viaggi/1', rispostaViaggio],
     ['/api/profilo', rispostaProfilo],
     ['/api/viaggi/pubblicazione', rispostaPubblicazione],
+    ['/api/sedi', { ok: true, status: 200, json: () => Promise.resolve([{ id: 1, nome: 'Campus di Fisciano' }]) }],
+    ['/api/viaggi/miei', { ok: true, status: 200, json: () => Promise.resolve({ attivi: [], conclusi: [] }) }],
+    ['/api/richieste/mie', { ok: true, status: 200, json: () => Promise.resolve({ richieste: [] }) }],
   ]);
   vi.stubGlobal(
     'fetch',

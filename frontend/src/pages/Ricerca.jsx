@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react';
 import {
+  Button,
   Card,
   Text,
   tokens,
@@ -6,119 +8,60 @@ import {
   Title2,
   makeStyles,
 } from '@fluentui/react-components';
-import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { ErroreValidazione, richiesta } from '../api/client.js';
 import AvvisoErrore from '../components/AvvisoErrore.jsx';
 import FiltroRicerca from './FiltroRicerca.jsx';
 import SchedaViaggio from './SchedaViaggio.jsx';
-import { leggiFiltri, urlRicerca } from './ricercaUtilita.js';
+import ElencoViaggiDisponibili from './ricerca/ElencoViaggiDisponibili.jsx';
+import { useRicercaViaggi } from './ricerca/useRicercaViaggi.js';
+import { leggiFiltri } from './ricercaUtilita.js';
 
 const useStyles = makeStyles({
   pagina: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-4)' },
   vuoto: { padding: 'var(--spazio-4)', color: tokens.colorNeutralForeground2 },
   risultati: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-3)' },
+  intestazione: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: 'var(--spazio-3)',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
 });
 
 export default function Ricerca() {
   const { search } = useLocation();
-  return <RicercaConFiltri key={search} search={search} />;
+  return <RicercaConFiltri key={JSON.stringify(leggiFiltri(search))} search={search} />;
 }
 
 function RicercaConFiltri({ search }) {
   const styles = useStyles();
-  const [filtri, setFiltri] = useState(() => leggiFiltri(search));
-  const [sedi, setSedi] = useState([]);
-  const [errori, setErrori] = useState({});
-  const [errore, setErrore] = useState('');
-  const [viaggi, setViaggi] = useState(null);
-  const [caricamento, setCaricamento] = useState(
-    () => Object.values(leggiFiltri(search)).every(Boolean),
-  );
-  const [caricamentoSedi, setCaricamentoSedi] = useState(true);
+  const risultatiRef = useRef(null);
+  const {
+    filtri,
+    sedi,
+    errori,
+    errore,
+    viaggi,
+    caricamento,
+    caricamentoSedi,
+    disponibili,
+    pagina,
+    totale,
+    dimensionePagina,
+    erroreDisponibili,
+    caricamentoDisponibili,
+    aggiorna,
+    invia,
+    cambiaPagina,
+    azzeraFiltri,
+  } = useRicercaViaggi(search);
 
-  const cercaViaggi = useCallback(async (valori) => {
-    setCaricamento(true);
-    setErrori({});
-    setErrore('');
-    try {
-      const risposta = await richiesta(urlRicerca(valori));
-      if (!Array.isArray(risposta?.viaggi)) {
-        throw new Error('Risposta non valida durante la ricerca dei viaggi');
-      }
-      setViaggi(risposta.viaggi);
-    } catch (erroreRicerca) {
-      setViaggi(null);
-      if (erroreRicerca instanceof ErroreValidazione) {
-        setErrori(Object.fromEntries(
-          erroreRicerca.errori.map(({ campo, messaggio }) => [campo, messaggio]),
-        ));
-      } else {
-        setErrore(erroreRicerca.message);
-      }
-    } finally {
-      setCaricamento(false);
+  useEffect(() => {
+    if (viaggi !== null) {
+      risultatiRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }
-  }, []);
-
-  useEffect(() => {
-    let attivo = true;
-    richiesta('/api/sedi')
-      .then((risultato) => {
-        if (!Array.isArray(risultato)) {
-          throw new Error('Risposta non valida durante il caricamento delle sedi');
-        }
-        if (attivo) setSedi(risultato);
-      })
-      .catch((erroreSedi) => {
-        if (attivo) setErrore(erroreSedi.message);
-      })
-      .finally(() => {
-        if (attivo) setCaricamentoSedi(false);
-      });
-    return () => {
-      attivo = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let attivo = true;
-    const iniziali = leggiFiltri(search);
-    if (!Object.values(iniziali).every(Boolean)) return undefined;
-    richiesta(urlRicerca(iniziali))
-      .then((risposta) => {
-        if (!Array.isArray(risposta?.viaggi)) {
-          throw new Error('Risposta non valida durante la ricerca dei viaggi');
-        }
-        if (attivo) setViaggi(risposta.viaggi);
-      })
-      .catch((erroreRicerca) => {
-        if (!attivo) return;
-        setViaggi(null);
-        if (erroreRicerca instanceof ErroreValidazione) {
-          setErrori(Object.fromEntries(
-            erroreRicerca.errori.map(({ campo, messaggio }) => [campo, messaggio]),
-          ));
-        } else {
-          setErrore(erroreRicerca.message);
-        }
-      })
-      .finally(() => {
-        if (attivo) setCaricamento(false);
-      });
-    return () => {
-      attivo = false;
-    };
-  }, [search]);
-
-  function aggiorna(campo, valore) {
-    setFiltri((correnti) => ({ ...correnti, [campo]: valore }));
-  }
-
-  function invia(evento) {
-    evento.preventDefault();
-    cercaViaggi(filtri);
-  }
+  }, [viaggi, search]);
 
   return (
     <section className={styles.pagina}>
@@ -133,14 +76,29 @@ function RicercaConFiltri({ search }) {
         onInvia={invia}
       />
 
+      <ElencoViaggiDisponibili
+        viaggi={disponibili}
+        pagina={pagina}
+        totale={totale}
+        dimensionePagina={dimensionePagina}
+        caricamento={caricamentoDisponibili}
+        errore={erroreDisponibili}
+        onPagina={cambiaPagina}
+      />
+
       {errore && <AvvisoErrore>{errore}</AvvisoErrore>}
-      <div aria-live="polite">
+      <div ref={risultatiRef} aria-live="polite">
         {caricamento && <Text>Ricerca in corso…</Text>}
         {viaggi !== null && (
-          <section className={styles.risultati}>
-            <Title2 as="h2">Viaggi disponibili</Title2>
+          <section className={styles.risultati} aria-labelledby="titolo-risultati">
+            <div className={styles.intestazione}>
+              <Title2 as="h2" id="titolo-risultati">Risultati della ricerca</Title2>
+              <Button appearance="subtle" onClick={azzeraFiltri}>Azzera filtri</Button>
+            </div>
             {viaggi.length === 0 ? (
-              <Card className={styles.vuoto}>Nessun viaggio disponibile per i filtri inseriti</Card>
+              <Card className={styles.vuoto}>
+                Nessun viaggio disponibile per i filtri inseriti
+              </Card>
             ) : viaggi.map((viaggio) => (
               <SchedaViaggio key={viaggio.id} viaggio={viaggio} />
             ))}

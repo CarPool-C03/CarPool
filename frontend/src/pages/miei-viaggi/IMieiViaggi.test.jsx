@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
-vi.mock('../api/client.js', () => ({
+vi.mock('../../api/client.js', () => ({
   ErroreApi: class ErroreApi extends Error {},
   ErroreValidazione: class ErroreValidazione extends Error {
     constructor(errori) {
@@ -14,10 +14,10 @@ vi.mock('../api/client.js', () => ({
   richiesta: vi.fn(),
 }));
 
-import { ErroreValidazione, richiesta } from '../api/client.js';
+import { ErroreValidazione, richiesta } from '../../api/client.js';
 import IMieiViaggi from './IMieiViaggi.jsx';
-import ModificaViaggio from './ModificaViaggio.jsx';
-import RichiesteRicevute from './RichiesteRicevute.jsx';
+import ModificaViaggio from '../ModificaViaggio.jsx';
+import RichiesteRicevute from '../RichiesteRicevute.jsx';
 
 const viaggio = {
   id: 7,

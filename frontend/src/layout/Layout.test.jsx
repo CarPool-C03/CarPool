@@ -72,6 +72,8 @@ describe('Layout', () => {
       { nome: 'Home', href: '/home' },
       { nome: 'Cerca viaggi', href: '/ricerca' },
       { nome: 'I miei viaggi', href: '/miei-viaggi' },
+      { nome: 'Prenotazioni', href: '/prenotazioni' },
+      { nome: 'Valutazioni', href: '/valutazioni' },
       { nome: 'Profilo e veicolo', href: '/profilo' },
     ]);
     expect(screen.getByRole('button', { name: 'Esci' })).toBeInTheDocument();
@@ -84,6 +86,8 @@ describe('Layout', () => {
       { nome: 'Cerca viaggi', href: '/ricerca' },
       { nome: 'I miei viaggi', href: '/miei-viaggi' },
       { nome: 'Report PSCL', href: '/report' },
+      { nome: 'Prenotazioni', href: '/prenotazioni' },
+      { nome: 'Valutazioni', href: '/valutazioni' },
       { nome: 'Profilo e veicolo', href: '/profilo' },
     ]);
     expect(screen.getByRole('button', { name: 'Esci' })).toBeInTheDocument();

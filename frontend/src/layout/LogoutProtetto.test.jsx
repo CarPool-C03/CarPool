@@ -52,9 +52,9 @@ test('TC_SYS.20 - logout da rotta protetta: pagina iniziale e indietro senza con
 });
 
 test('Logout: se il server fallisce resta autenticato e mostra l’errore', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({
     errore: { codice: 'ERRORE_INTERNO', messaggio: 'Disconnessione non riuscita' },
-  }), { status: 500 })));
+  }), { status: 500 }))));
   mostra();
   fireEvent.click(screen.getByRole('button', { name: 'Esci' }));
   expect(await screen.findByText('Disconnessione non riuscita')).toBeInTheDocument();

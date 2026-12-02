@@ -1,6 +1,9 @@
+const BLOCCO_CONCLUSIONE = 250301;
+
 function creaOperazioniConclusioneViaggi({ transazione }) {
   async function concludiViaggiScaduti(limite) {
     return transazione(async (tx) => {
+      await tx.query('SELECT pg_advisory_xact_lock($1)', [BLOCCO_CONCLUSIONE]);
       const viaggi = await tx.query(
         `UPDATE "Viaggio"
          SET stato = 'Concluso'

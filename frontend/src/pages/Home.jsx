@@ -12,11 +12,12 @@ import {
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useUtente } from '../auth/UtenteContext.jsx';
 import { richiesta } from '../api/client.js';
 import RiquadriPrenotazioniHome from './RiquadriPrenotazioniHome.jsx';
+import { dataOggi, oraCorrenteArrotondata } from './ricercaUtilita.js';
 
 const useStyles = makeStyles({
   pagina: { display: 'flex', flexDirection: 'column', gap: 'var(--spazio-4)' },
@@ -48,28 +49,36 @@ export default function Home() {
   const navigate = useNavigate();
   const [zona, setZona] = useState('');
   const [sedeId, setSedeId] = useState('');
-  const [data, setData] = useState('');
-  const [orarioMinimo, setOrarioMinimo] = useState('');
+  const [data, setData] = useState(() => dataOggi());
+  const [orarioMinimo, setOrarioMinimo] = useState(() => oraCorrenteArrotondata());
   const [sedi, setSedi] = useState([]);
   const [sediCaricate, setSediCaricate] = useState(false);
-  const [caricamentoSedi, setCaricamentoSedi] = useState(false);
+  const [caricamentoSedi, setCaricamentoSedi] = useState(true);
   const [erroreSedi, setErroreSedi] = useState('');
 
   const nome = utente?.membro?.nome ?? '';
 
-  async function caricaSedi() {
-    if (sediCaricate || caricamentoSedi) return;
-    setCaricamentoSedi(true);
-    try {
-      setSedi(await richiesta('/api/sedi'));
-      setSediCaricate(true);
-      setErroreSedi('');
-    } catch (errore) {
-      setErroreSedi(errore.message);
-    } finally {
-      setCaricamentoSedi(false);
-    }
-  }
+  useEffect(() => {
+    let attivo = true;
+    richiesta('/api/sedi')
+      .then((risultato) => {
+        if (!Array.isArray(risultato)) throw new Error('Risposta non valida durante il caricamento delle sedi');
+        if (!attivo) return;
+        setSedi(risultato);
+        setSediCaricate(true);
+        setErroreSedi('');
+        if (risultato.length === 1) setSedeId(String(risultato[0].id));
+      })
+      .catch((errore) => {
+        if (attivo) setErroreSedi(errore.message);
+      })
+      .finally(() => {
+        if (attivo) setCaricamentoSedi(false);
+      });
+    return () => {
+      attivo = false;
+    };
+  }, []);
 
   function cerca(evento) {
     evento.preventDefault();
@@ -115,7 +124,6 @@ export default function Home() {
               name="sedeId"
               required
               value={sedeId}
-              onFocus={caricaSedi}
               onChange={(e) => setSedeId(e.target.value)}
             >
               <option value="">
@@ -132,6 +140,7 @@ export default function Home() {
             <Input
               name="data"
               type="date"
+              min={dataOggi()}
               required
               value={data}
               onChange={(e) => setData(e.target.value)}

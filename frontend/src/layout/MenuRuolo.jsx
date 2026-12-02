@@ -1,8 +1,7 @@
 // Voci del menu in base al ruolo dell'utente.
 import {
   Button,
-  MessageBar,
-  MessageBarBody,
+  CounterBadge,
   Menu,
   MenuItem,
   MenuList,
@@ -12,22 +11,11 @@ import {
   tokens,
 } from '@fluentui/react-components';
 import { matchPath, NavLink, useLocation, useNavigate } from 'react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { richiesta } from '../api/client.js';
 import { schermoCompatto } from '../styles/tema.js';
 import { useUtente } from '../auth/UtenteContext.jsx';
-
-const VOCI_MEMBRO = [
-  { etichetta: 'Home', percorso: '/home' },
-  { etichetta: 'Cerca viaggi', percorso: '/ricerca' },
-  { etichetta: 'I miei viaggi', percorso: '/miei-viaggi' },
-  { etichetta: 'Profilo e veicolo', percorso: '/profilo' },
-];
-
-const VOCI_ADMIN = [
-  { etichetta: 'Dashboard', percorso: '/admin' },
-  { etichetta: 'Organizzazioni', percorso: '/admin/organizzazioni' },
-  { etichetta: 'Membri e ruoli', percorso: '/admin/membri' },
-];
+import { vociPerUtente } from './vociMenu.js';
 
 const useStyles = makeStyles({
   desktop: {
@@ -45,6 +33,7 @@ const useStyles = makeStyles({
     },
   },
   pulsanteMobile: { minWidth: '44px', minHeight: '44px' },
+  contatore: { marginInlineStart: 'var(--spazio-1)' },
   voceMobile: {
     '&[aria-current="page"]': {
       backgroundColor: tokens.colorBrandBackground2,
@@ -76,7 +65,20 @@ const useStyles = makeStyles({
   },
 });
 
-function Voce({ etichetta, percorso, visitatore = false }) {
+function IconaMenu() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+      <path
+        d="M3 5h14M3 10h14M3 15h14"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function Voce({ etichetta, percorso, visitatore = false, conteggio = 0 }) {
   const styles = useStyles();
   const classeVisitatore = visitatore
     ? etichetta === 'Registrati'
@@ -86,50 +88,60 @@ function Voce({ etichetta, percorso, visitatore = false }) {
   return (
     <NavLink to={percorso} end={percorso === '/admin'} className={`${styles.voce} ${classeVisitatore}`}>
       {etichetta}
+      {conteggio > 0 && <CounterBadge count={conteggio} size="small" className={styles.contatore} />}
     </NavLink>
   );
 }
 
-export default function MenuRuolo() {
+export default function MenuRuolo({ onErroreLogout }) {
   const { utente, esci } = useUtente();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const styles = useStyles();
-  const [erroreLogout, setErroreLogout] = useState('');
+  const [valutazioniDaFare, setValutazioniDaFare] = useState(0);
+
+  useEffect(() => {
+    if (!utente || utente.ruolo === 'Amministratore') return undefined;
+    let attivo = true;
+    richiesta('/api/valutazioni/da-fare')
+      .then((risposta) => {
+        if (!Array.isArray(risposta?.daFare)) return;
+        const totale = risposta.daFare.reduce((somma, elemento) => (
+          somma + (Array.isArray(elemento.persone) ? elemento.persone.length : 1)
+        ), 0);
+        if (attivo) setValutazioniDaFare(totale);
+      })
+      .catch(() => {});
+    return () => {
+      attivo = false;
+    };
+  }, [utente]);
 
   async function gestisciLogout() {
-    setErroreLogout('');
+    onErroreLogout?.('');
     try {
       await esci();
       navigate('/', { replace: true });
     } catch (errore) {
-      setErroreLogout(errore.message);
+      onErroreLogout?.(errore.message);
     }
   }
 
-  let voci;
-  if (!utente) {
-    voci = [
-      { etichetta: 'Accedi', percorso: '/login' },
-      { etichetta: 'Registrati', percorso: '/registrazione' },
-    ];
-  } else if (utente.ruolo === 'Amministratore') {
-    voci = VOCI_ADMIN;
-  } else if (utente.ruolo === 'MobilityManager') {
-    voci = [
-      ...VOCI_MEMBRO.slice(0, 3),
-      { etichetta: 'Report PSCL', percorso: '/report' },
-      VOCI_MEMBRO[3],
-    ];
-  } else {
-    voci = VOCI_MEMBRO;
-  }
+  const voci = vociPerUtente(utente);
+  const conteggioValutazioni = utente && utente.ruolo !== 'Amministratore'
+    ? valutazioniDaFare
+    : 0;
 
   return (
     <>
       <nav className={styles.desktop} aria-label="Menu principale">
         {voci.map((voce) => (
-          <Voce key={voce.percorso} {...voce} visitatore={!utente} />
+          <Voce
+            key={voce.percorso}
+            {...voce}
+            visitatore={!utente}
+            conteggio={voce.contaValutazioni ? conteggioValutazioni : 0}
+          />
         ))}
         {utente && (
           <Button appearance="subtle" onClick={gestisciLogout}>
@@ -140,7 +152,9 @@ export default function MenuRuolo() {
       <div className={styles.mobile}>
         <Menu>
           <MenuTrigger disableButtonEnhancement>
-            <Button className={styles.pulsanteMobile} aria-label="Apri menu">☰</Button>
+            <Button className={styles.pulsanteMobile} aria-label="Apri menu">
+              <IconaMenu />
+            </Button>
           </MenuTrigger>
           <MenuPopover>
             <MenuList>
@@ -155,6 +169,9 @@ export default function MenuRuolo() {
                   onClick={() => navigate(voce.percorso)}
                 >
                   {voce.etichetta}
+                  {voce.contaValutazioni && conteggioValutazioni > 0 && (
+                    <CounterBadge count={conteggioValutazioni} size="small" className={styles.contatore} />
+                  )}
                 </MenuItem>
               ))}
               {utente && <MenuItem onClick={gestisciLogout}>Esci</MenuItem>}
@@ -162,11 +179,6 @@ export default function MenuRuolo() {
           </MenuPopover>
         </Menu>
       </div>
-      {erroreLogout && (
-        <MessageBar intent="error">
-          <MessageBarBody>{erroreLogout}</MessageBarBody>
-        </MessageBar>
-      )}
     </>
   );
 }
