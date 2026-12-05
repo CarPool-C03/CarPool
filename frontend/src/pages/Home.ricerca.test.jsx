@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { MemoryRouter, useLocation } from 'react-router';
@@ -15,6 +15,13 @@ function PercorsoCorrente() {
 }
 
 describe('Home ricerca', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-02T12:00:00+01:00'));
+  });
+
+  afterEach(() => vi.useRealTimers());
+
   test('Home: passa i filtri API alla pagina di ricerca', async () => {
     richiesta.mockResolvedValue([{ id: 1, nome: 'Campus di Fisciano' }]);
     render(
