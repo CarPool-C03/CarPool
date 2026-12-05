@@ -6,18 +6,22 @@ const {
   creaContesto,
   creaRichiesta,
   creaViaggio,
+  fissaOrologio,
   pulisciContesto,
+  ripristinaOrologio,
 } = require('./fixture');
 
 describe('Richieste di prenotazione: creazione', () => {
   let contesto;
 
   beforeEach(async () => {
+    fissaOrologio();
     contesto = await creaContesto();
   });
 
   afterEach(async () => {
     await pulisciContesto(contesto);
+    ripristinaOrologio();
   });
 
   afterAll(async () => {

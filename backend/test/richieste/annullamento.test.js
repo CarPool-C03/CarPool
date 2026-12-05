@@ -1,17 +1,26 @@
 const request = require('supertest');
 const { creaApp } = require('../../src/app');
 const PersistenzaService = require('../../src/subsystems/persistenza/PersistenzaService');
-const { creaContesto, creaRichiesta, creaViaggio, pulisciContesto } = require('./fixture');
+const {
+  creaContesto,
+  creaRichiesta,
+  creaViaggio,
+  fissaOrologio,
+  pulisciContesto,
+  ripristinaOrologio,
+} = require('./fixture');
 
 describe('Richieste di prenotazione: annullamento', () => {
   let contesto;
 
   beforeEach(async () => {
+    fissaOrologio();
     contesto = await creaContesto();
   });
 
   afterEach(async () => {
     await pulisciContesto(contesto);
+    ripristinaOrologio();
   });
 
   afterAll(async () => {

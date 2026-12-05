@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { MemoryRouter } from 'react-router';
@@ -10,6 +10,13 @@ import { richiesta } from '../api/client.js';
 import RiquadriPrenotazioniHome from './RiquadriPrenotazioniHome.jsx';
 
 afterEach(() => vi.clearAllMocks());
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-12-02T12:00:00+01:00'));
+});
+
+afterEach(() => vi.useRealTimers());
 
 describe('Riquadri prenotazioni Home', () => {
   test('Home: mostra il prossimo viaggio Accettato e la richiesta In attesa più vicina', async () => {
